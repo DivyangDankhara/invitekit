@@ -1,0 +1,133 @@
+# Showcase: every kind of field and option in one project.
+#
+#   invitekit check   examples/showcase/project.yaml
+#   invitekit preview examples/showcase/project.yaml --longest --boxes
+#   invitekit build   examples/showcase/project.yaml
+#
+# Positions here are in millimetres (units: mm), measured from the TOP-LEFT of the page.
+
+version: 1
+units: mm
+template: template.pdf              # 2 pages, A5
+
+data:
+  file: guests.csv                  # columns: Name, City, Side, Family, Seat, Map
+  # where: {column: Side, equals: Bride}     # ← uncomment to make cards for one side only
+
+# No font is chosen, so every guest's name is printed in a built-in font made for its script
+# (Arabic, Chinese, Tamil, Hindi, Gujarati…). To use your own font file for a box:
+# fonts:
+#   heading: MyFont.ttf             # a file next to this project.yaml
+# and then `font: heading` on the box, or under defaults for every box.
+
+defaults:                           # every text field starts from this
+  size: 12
+  color: "#333333"
+
+styles:                             # reusable looks; a field can use one or several
+  title:
+    size: 22
+    color: "#8B1A2B"
+    align: center
+    valign: middle
+    if_too_long: shrink             # long names get smaller instead of failing…
+    min_size: 12                    # …but never below 12 pt
+  small:
+    size: 9
+    color: grey
+
+fields:
+  # 1. Cover something printed on the template (the red "DRAFT" stamp)
+  - id: hide_draft
+    type: rect
+    page: 1
+    box: [100, 8, 40, 12]           # short form: [x, y, width, height]
+    fill: "#FFFAED"                 # same colour as the card background
+
+  # 2. Guest name on the dotted line, using the 'title' style
+  - id: guest_name
+    page: 1
+    style: title
+    text: "{Name}"
+    box: {x: 14, y: 95, width: 120, height: 16}
+
+  # 3. A second column, with a style plus a field-level override
+  - id: city
+    page: 1
+    style: small
+    align: center
+    text: "from {City}"
+    box: [14, 113, 120, 6]
+
+  # 4. Printed only when the Family column says yes (any capitalisation)
+  - id: family_note
+    page: 1
+    text: "together with your family"
+    show_if: {column: Family, equals: "yes", ignore_case: true}
+    align: center
+    color: "#1B6B3A"
+    box: [14, 121, 120, 8]
+
+  # 5. Rotated text in the left margin
+  - id: side_label
+    page: 1
+    style: small
+    text: "{Side}'s guest"
+    rotate: 90
+    align: center
+    box: [7, 60, 6, 90]
+
+  # 6. The same picture on every page
+  - id: logo
+    type: image
+    pages: all
+    source: logo.png
+    box: [64, 172, 20, 20]
+
+  # 7. Page 2: a field that is simply left out when the Seat cell is blank
+  - id: seat
+    page: 2
+    text: "Table {Seat}"
+    if_empty: skip
+    size: 16
+    align: right
+    box: [74, 18, 60, 10]
+
+  # 8. Wrapped paragraph with mixed formatting (markup: html)
+  - id: message
+    page: 2
+    markup: html
+    wrap: true
+    line_height: 1.4
+    text: >-
+      Dear <span style="color:#8B1A2B">{Name}</span>,<br>
+      we would be honoured by your presence. Please scan the code below
+      for directions to the venue.
+    box: [14, 36, 120, 40]
+
+  # 9. A QR code made from a column (left out when there is no link)
+  - id: map_qr
+    type: qr
+    page: 2
+    data: "{Map}"
+    if_empty: skip
+    color: "#8B1A2B"
+    box: [54, 92, 40, 40]
+
+  # 10. Caption only when there is a link: a condition can test any column
+  - id: qr_caption
+    page: 2
+    style: small
+    align: center
+    text: "Scan for directions"
+    show_if: {column: Map, empty: false}
+    box: [44, 133, 60, 6]
+
+output:
+  folder: output
+  filename: "{_n} - {Name}.pdf"     # {_n} = 1, 2, 3 … in row order
+  combined: all-invitations.pdf     # one PDF with every guest, e.g. for printing
+  zip: invitations.zip              # the per-guest PDFs in one zip
+  compress_images:                  # smaller files for WhatsApp / email
+    dpi: 150
+    quality: 80

@@ -1,0 +1,19 @@
+# your own invitation projects: cards, guest lists and phone numbers stay on your computer
+projects/
+# your saved designs (.invitekit templates) may show the couple's names too
+templates/
+
+# generated files
+output/
+preview/
+*-grid.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/

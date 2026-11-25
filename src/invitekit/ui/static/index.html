@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="invitekit-token" content="__INVITEKIT_TOKEN__">
+  <meta name="invitekit-version" content="__INVITEKIT_VERSION__">
+  <title>InviteKit</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='22' height='26' rx='2' fill='%23F3F5F1' stroke='%231E4A3D' stroke-width='2'/%3E%3Ccircle cx='16' cy='13' r='5' fill='%23F2A71B'/%3E%3Crect x='10' y='21' width='12' height='2' rx='1' fill='%23B4182D'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <button class="skip-link" id="skipLink" type="button">Skip to the content</button>
+
+  <!-- Home: every invitation project in this folder, laid out on the mat -->
+  <div id="home" class="home" hidden>
+    <header class="topbar topbar--home">
+      <span class="wordmark">InviteKit</span>
+      <span class="topbar__sub">Personalised invitations, one for every guest</span>
+    </header>
+    <main class="home__mat" id="homeMain" tabindex="-1">
+      <h1 class="home__title">Your invitations</h1>
+      <p class="home__lead">Carry on with one, or start a new one from your card or a saved design.</p>
+      <p class="form-error home__error" id="homeError" role="alert" hidden></p>
+      <div class="notice home__update" id="homeUpdate" role="status" hidden></div>
+      <ul class="deck" id="deck" aria-label="Invitations"></ul>
+      <section class="firstrun" id="homeFirst" aria-label="How InviteKit works" hidden></section>
+      <p class="home__where" id="homeWhere"></p>
+    </main>
+  </div>
+
+  <!-- A new invitation: from a PDF card, or from a saved design -->
+  <div id="newPage" class="newpage" hidden>
+    <header class="topbar topbar--home">
+      <a class="iconbtn iconbtn--quiet" id="newBack" href="#/" aria-label="Your invitations" title="Your invitations"></a>
+      <span class="wordmark wordmark--small">InviteKit</span>
+    </header>
+    <main class="newpage__body" id="newBody" tabindex="-1"></main>
+  </div>
+
+  <!-- One invitation: four steps, each its own page, under one top bar -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <a class="iconbtn iconbtn--quiet" id="btnHome" href="#/" aria-label="All invitations" title="All invitations"></a>
+      <span class="wordmark wordmark--small">InviteKit</span>
+      <div class="topbar__project">
+        <span class="topbar__name" id="projName"></span>
+        <span class="topbar__status" id="saveStatus" role="status" aria-live="polite"></span>
+      </div>
+      <nav class="steps" id="steps" aria-label="Steps">
+        <a class="step" data-step="guests" href="#/"><span class="step__no">1</span><span class="step__text"><span class="step__label">Guests</span><span class="step__state"></span></span></a>
+        <a class="step" data-step="design" href="#/"><span class="step__no">2</span><span class="step__text"><span class="step__label">Design</span><span class="step__state"></span></span></a>
+        <a class="step" data-step="make" href="#/"><span class="step__no">3</span><span class="step__text"><span class="step__label">Review &amp; make</span><span class="step__state"></span></span></a>
+        <a class="step" data-step="send" href="#/"><span class="step__no">4</span><span class="step__text"><span class="step__label">Send</span><span class="step__state"></span></span></a>
+      </nav>
+      <div class="topbar__actions" id="designActions">
+        <button class="iconbtn" id="btnUndo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)"></button>
+        <button class="iconbtn" id="btnRedo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"></button>
+      </div>
+      <button class="iconbtn iconbtn--quiet topbar__help" id="btnHelp" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Help for this page" title="Help for this page"></button>
+    </header>
+
+    <!-- 1 Guests -->
+    <section class="page page--guests" id="pageGuests" aria-label="Guests" tabindex="-1" hidden></section>
+
+    <!-- 2 Design: pages and boxes, the card on the mat, settings -->
+    <div class="page page--design" id="pageDesign" role="region" aria-label="Design" tabindex="-1" hidden>
+      <!-- the pages of the card; hidden when it has one page -->
+      <aside class="rail" aria-label="Pages">
+        <h2 class="rail__title">Pages</h2>
+        <ol class="pages" id="pages"></ol>
+      </aside>
+
+      <main class="mat" id="main" tabindex="-1">
+        <canvas class="ruler ruler--x" id="rulerX" aria-hidden="true"></canvas>
+        <canvas class="ruler ruler--y" id="rulerY" aria-hidden="true"></canvas>
+        <div class="ruler-corner" id="rulerUnit" aria-hidden="true">pt</div>
+        <!-- adding things happens where they land: above the card (and before it for the Tab key) -->
+        <div class="mattools" role="group" aria-label="Add to this page">
+          <button class="addbtn" type="button" data-add="text"><span data-icon="text"></span>Text</button>
+          <button class="addbtn" type="button" data-add="image"><span data-icon="image"></span>Picture</button>
+          <button class="addbtn" type="button" data-add="qr"><span data-icon="qr"></span>QR code</button>
+          <button class="addbtn" type="button" data-add="rect"><span data-icon="rect"></span>Cover box</button>
+        </div>
+        <div class="zoom" role="group" aria-label="Zoom">
+          <button class="iconbtn iconbtn--onmat iconbtn--small" id="zoomOut" type="button" aria-label="Zoom out"></button>
+          <button class="zoom__value" id="zoomFit" type="button" aria-haspopup="listbox" title="Zoom: fit the page or choose a size">100%</button>
+          <button class="iconbtn iconbtn--onmat iconbtn--small" id="zoomIn" type="button" aria-label="Zoom in"></button>
+        </div>
+        <div class="mat__scroll" id="matScroll">
+          <div class="sheet" id="sheet">
+            <img class="sheet__bg" id="sheetBg" alt="">
+            <img class="sheet__ink" id="sheetInk" alt="">
+            <div class="boxes" id="boxes"></div>
+          </div>
+        </div>
+        <div class="hint" id="hint" hidden></div>
+        <div class="guest" id="guestStrip">
+          <button class="iconbtn iconbtn--onmat" id="guestPrev" type="button" aria-label="Previous guest" title="Previous guest (PgUp)"></button>
+          <button class="guest__who" id="guestCount" type="button" aria-haspopup="listbox" title="Find a guest">
+            <span class="guest__name" id="guestName"></span>
+            <span class="guest__pick" id="guestCountText"></span>
+          </button>
+          <button class="iconbtn iconbtn--onmat" id="guestNext" type="button" aria-label="Next guest" title="Next guest (PgDn)"></button>
+          <button class="btn btn--small btn--onmat" id="guestLongest" type="button" title="Show the guest with the most text">Longest name</button>
+        </div>
+        <button class="btn btn--small mat__settings" id="matSettings" type="button" hidden>Box settings</button>
+      </main>
+
+      <aside class="inspector" id="inspector" aria-label="Settings"></aside>
+      <!-- the boxes on this page: shown at the top of the settings panel while no box is selected -->
+      <section class="insp__section boxlist" id="boxList" aria-labelledby="fieldsTitle" hidden>
+        <h3 class="insp__h" id="fieldsTitle">On this page</h3>
+        <ul class="fieldlist" id="fieldList"></ul>
+      </section>
+      <footer class="actionbar" id="designBar"><div class="actionbar__in">
+        <div class="actionbar__guide"><p class="guide" id="designGuide" role="status"></p></div>
+        <div class="actionbar__buttons"><a class="btn btn--primary" id="designNext" href="#/">Next: Review &amp; make</a></div>
+      </div></footer>
+    </div>
+
+    <!-- 3 Review & make -->
+    <section class="page page--make" id="pageMake" aria-label="Review and make" tabindex="-1" hidden></section>
+
+    <!-- 4 Send on WhatsApp -->
+    <section class="page page--send" id="pageSend" aria-label="Send on WhatsApp" tabindex="-1" hidden></section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Dialogs -->
+
+  <dialog class="dialog dialog--send" id="dlgTpl" aria-labelledby="dlgTplTitle">
+    <div class="dialog__body" id="tplBody"></div>
+  </dialog>
+
+  <dialog class="dialog dialog--card" id="dlgCard" aria-labelledby="dlgCardTitle">
+    <div class="dialog__body" id="cardBody"></div>
+  </dialog>
+
+  <dialog class="dialog dialog--send" id="dlgLink" aria-labelledby="dlgLinkTitle">
+    <div class="dialog__body" id="linkBody"></div>
+  </dialog>
+
+  <dialog class="dialog dialog--ask" id="dlgAsk" aria-labelledby="dlgAskTitle">
+    <div class="dialog__body" id="askBody"></div>
+  </dialog>
+
+  <dialog class="dialog dialog--folder" id="dlgFolder" aria-labelledby="dlgFolderTitle">
+    <div class="dialog__body" id="folderBody"></div>
+  </dialog>
+
+  <input type="file" id="filePicker" hidden>
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+InviteKit
+Copyright 2026 the InviteKit authors
+
+InviteKit's own source code is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+InviteKit uses third-party software under its own licences:
+
+- PyMuPDF (Artifex Software), under the GNU Affero General Public License v3, or a commercial
+  licence from Artifex. The Windows app includes PyMuPDF, so the app as distributed is subject to
+  the AGPL v3; its complete source code is this repository. Anyone building on InviteKit's code
+  also needs to follow PyMuPDF's licence, or replace the PDF library (all PDF work is kept in
+  src/invitekit/engine.py, build.py and tools.py).
+- Playwright (Microsoft) and WA-JS (WPPConnect Team), under the Apache License 2.0; the WA-JS
+  licence text is in src/invitekit/vendor/wa_js/.
+- The fonts in src/invitekit/fonts/ (Noto Sans Gujarati, Hind Vadodara, Baloo Bhai 2), under the
+  SIL Open Font License 1.1; the licence texts are next to them.
+- The fonts in the ready-made designs (src/invitekit/designs/*.invitekit, made from designs/fonts/):
+  Cormorant Garamond, Great Vibes, Marcellus, Jost and Fraunces, under the SIL Open Font License 1.1;
+  the licence texts are in src/invitekit/designs/ and designs/fonts/. Some are fixed weights made
+  from the variable fonts with fontTools.

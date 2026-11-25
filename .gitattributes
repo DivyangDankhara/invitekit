@@ -1,0 +1,4 @@
+# Vendored files are kept byte for byte as reviewed: InviteKit checks
+# WA-JS's SHA-256 before loading it, so Git must never change its line
+# endings (core.autocrlf on Windows would, and the check would refuse it).
+src/invitekit/vendor/** -text

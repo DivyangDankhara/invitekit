@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- A stand-in for WhatsApp Web, with only the parts InviteKit's sender relies on.
+     MODE picks how a file can be attached, to cover different WhatsApp Web designs:
+       classic  attach button "plus-rounded"; its menu holds a document file field (accept="*")
+       chooser  newer icon names; the menu's Document entry opens a file picker (no field in the page)
+       paste    no attach button; pasting a file into the message box attaches it
+       drop     no attach button; dragging a file over the chat shows a drop area
+       none     no way to attach (InviteKit must stop and write its report) -->
+<html>
+<head><meta charset="utf-8"><title>WhatsApp (test stand-in)</title></head>
+<body>
+<div id="pane-side">Chats</div>
+<div id="main"></div>
+<script>
+  const MODE = "__MODE__";
+  const AUTOSEND_MS = __AUTOSEND_MS__;        // the "person" presses Send after this many ms
+  const GATED = __GATED__;                    // or: presses Send once the test says it is their turn
+  const MANUAL = __MANUAL__;                  // numbers where the "person" never presses Send
+  const SEND_ICON = MODE === "classic" ? "send" : "wds-ic-send-filled";
+  const params = new URLSearchParams(location.search);
+  const phone = params.get("phone");
+  const main = document.getElementById("main");
+
+  if (location.pathname.startsWith("/send") && phone) {
+    if (phone.endsWith("0000000000")) {
+      main.innerHTML = '<div data-animate-modal-popup="true">Phone number shared via url is invalid.<button>OK</button></div>';
+    } else {
+      main.innerHTML = '<div data-animate-modal-popup="true">Starting chat</div>';
+      setTimeout(openChat, 400);
+    }
+  }
+
+  function openChat() {
+    const attachIcon = { classic: "plus-rounded", chooser: "wds-ic-plus-filled" }[MODE];
+    main.innerHTML = `<header>${phone}</header>
+      <div class="messages"><div class="message-out">an older message</div></div>
+      <footer>
+        <button aria-label="Emojis"><span data-icon="emoji-panel">:)</span></button>
+        ${attachIcon ? `<button id="attach" aria-label="Attach"><span data-icon="${attachIcon}">+</span></button>` : ""}
+        <div contenteditable="true" data-tab="10"></div>
+        <button aria-label="Voice message"><span data-icon="ptt">mic</span></button>
+      </footer>`;
+    const attach = document.getElementById("attach");
+    if (MODE === "classic") attach.onclick = classicMenu;
+    if (MODE === "chooser") attach.onclick = chooserMenu;
+    if (MODE === "paste") {
+      main.querySelector("footer [contenteditable]").addEventListener("paste", (e) => {
+        const file = e.clipboardData && e.clipboardData.files[0];
+        if (file) { e.preventDefault(); preview(file); }
+      });
+    }
+    if (MODE === "drop") document.addEventListener("dragenter", showDropArea);
+  }
+
+  function classicMenu() {
+    const menu = document.createElement("div");
+    menu.innerHTML = '<input type="file" accept="image/*,video/mp4"><input type="file" accept="*">';
+    document.body.append(menu);
+    menu.querySelector('input[accept="*"]').onchange = (e) => preview(e.target.files[0], menu);
+  }
+
+  function chooserMenu() {
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    menu.innerHTML = `<div id="photos"><span data-icon="wds-ic-photos"></span>Photos &amp; videos
+        <input type="file" accept="image/*,video/mp4" hidden></div>
+      <div id="doc"><span data-icon="wds-ic-document-filled"></span>Document</div>`;
+    document.body.append(menu);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.remove(); }, { once: true });
+    menu.querySelector("#doc").onclick = () => {
+      const field = document.createElement("input");   // never added to the page: a file picker opens
+      field.type = "file";
+      field.onchange = () => preview(field.files[0], menu);
+      field.click();
+    };
+  }
+
+  function showDropArea() {
+    if (document.getElementById("drop-area")) return;
+    const area = document.createElement("div");
+    area.id = "drop-area";
+    area.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.05)";
+    area.addEventListener("dragover", (e) => e.preventDefault());
+    area.addEventListener("drop", (e) => {
+      e.preventDefault();
+      area.remove();
+      const file = e.dataTransfer.files[0];
+      if (file) preview(file);
+    });
+    document.body.append(area);
+  }
+
+  function preview(file, menu) {
+    if (menu) menu.remove();
+    const pv = document.createElement("div");
+    pv.innerHTML = `<div class="doc">${file.name}</div><div class="caption" contenteditable="true"></div>
+      <button id="send" aria-label="Send"><span data-icon="${SEND_ICON}">Send</span></button>`;
+    document.body.append(pv);
+    const caption = pv.querySelector(".caption");
+    caption.focus();
+    pv.querySelector("#send").onclick = () => {
+      const m = document.createElement("div");
+      m.className = "message-out";
+      m.textContent = file.name;
+      main.querySelector(".messages").append(m);
+      fetch("/record", { method: "POST", body: JSON.stringify({ phone, file: file.name, caption: caption.innerText, size: file.size }) });
+      pv.remove();
+    };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") pv.remove(); }, { once: true });
+    if (MANUAL.includes(phone)) return;
+    if (GATED) {
+      // like a person: press Send only when InviteKit says it is their turn (the test relays that)
+      const timer = setInterval(async () => {
+        if (!pv.isConnected) return clearInterval(timer);   // closed or skipped meanwhile
+        const answer = await (await fetch(`/may-send?file=${encodeURIComponent(file.name)}`)).text();
+        if (answer === "yes" && pv.isConnected) {
+          clearInterval(timer);
+          pv.querySelector("#send").click();
+        }
+      }, 100);
+    } else if (AUTOSEND_MS) {
+      setTimeout(() => pv.isConnected && pv.querySelector("#send").click(), AUTOSEND_MS);
+    }
+  }
+</script>
+</body>
+</html>

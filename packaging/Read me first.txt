@@ -1,0 +1,42 @@
+InviteKit for Windows
+=====================
+
+Personalised invitation cards, one for every guest, and sending them on WhatsApp.
+
+Starting
+--------
+1. Unzip this file (right-click, Extract All). Keep the InviteKit folder together:
+   InviteKit.exe needs the "_internal" folder next to it.
+2. Double-click InviteKit\InviteKit.exe. Your browser opens the InviteKit editor.
+
+The first time, Windows may show "Windows protected your PC", because the app is not
+signed with a paid certificate. Click "More info", then "Run anyway". Windows asks only once.
+
+A black window also opens: it shows where your invitations are kept. Keep it open while
+you use InviteKit; close it to quit.
+
+Your invitations
+----------------
+They are kept in Documents\InviteKit\projects. The first time, an example invitation
+is put there so you can try everything. Designs you save as templates are in
+Documents\InviteKit\templates. Your cards, guest lists and phone numbers stay
+on this computer.
+
+Sending on WhatsApp uses Microsoft Edge (already on Windows) or Google Chrome.
+
+Updating
+--------
+When a newer version is out, the editor's home page says so, with a button to download it.
+Download the new zip, unzip it, and use the new InviteKit.exe. Your invitations in
+Documents\InviteKit are not touched. (To find out, the editor asks GitHub for the latest
+version number at most once a day, and sends nothing else. To turn this off, set the
+environment variable INVITEKIT_UPDATE_CHECK to off.)
+
+Licences
+--------
+InviteKit is open source under the Apache License 2.0. It uses PyMuPDF (GNU AGPL v3),
+WA-JS (Apache-2.0, WPPConnect Team), Playwright (Apache-2.0) and fonts under the SIL
+Open Font License. Because this app includes PyMuPDF, the app as a whole follows the
+GNU AGPL v3, and its complete source code is public. The licence texts (LICENSE, NOTICE
+and those of the parts above) are inside the _internal folder. The source code:
+https://github.com/DivyangDankhara/invitekit

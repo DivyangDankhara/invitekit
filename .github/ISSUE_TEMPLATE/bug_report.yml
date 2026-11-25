@@ -1,0 +1,56 @@
+name: Something does not work
+description: A card comes out wrong, the editor shows an error, or sending on WhatsApp stops.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting it. **Please do not paste real guest names or phone numbers**:
+        replace them with made-up ones (a made-up name in the same language shows the problem just
+        as well). For a security problem, use *Report a vulnerability* on the Security tab instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, and what you saw. A screenshot helps (cover the names and numbers).
+      placeholder: "I pressed Make the cards and the names in Tamil came out as boxes."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: InviteKit version
+      description: The first line of InviteKit's black window, or `invitekit --version`.
+      placeholder: "InviteKit 0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you run it
+      options:
+        - The Windows app (InviteKit.exe)
+        - With Python on Windows
+        - With Python on macOS
+        - With Python on Linux
+    validations:
+      required: true
+  - type: input
+    id: languages
+    attributes:
+      label: Languages or scripts involved
+      description: If it is about how names are written, which languages (for example Arabic and Hindi).
+  - type: textarea
+    id: whatsapp
+    attributes:
+      label: Sending on WhatsApp
+      description: |
+        If sending stopped, attach `whatsapp-debug.txt` from the folder with the cards, if there is one.
+        It holds only WhatsApp's own button names: no names, numbers or messages. Say which browser
+        you use (Microsoft Edge or Google Chrome).
