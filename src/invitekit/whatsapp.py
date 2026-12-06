@@ -36,6 +36,8 @@ from .build import card_check, card_columns, read_made
 from .data import DataTable
 from .errors import InviteKitError
 from .models import Project, TextField, WhatsAppSettings
+from .pictures import FOLDER as PICTURES_FOLDER
+from .pictures import card_pictures, write_pictures
 
 log = logging.getLogger(__name__)
 
@@ -76,6 +78,8 @@ SELECTORS: dict[str, list[str]] = {
     ],
     # the "Document" entry of the attach menu, when it opens a file picker instead of holding a file field
     "document_item": ["[data-icon*='document']", "[data-icon*='doc-']"],
+    # the "Photos & videos" entry, likewise, for cards sent as pictures
+    "photos_item": ["[data-icon*='photos']", "[data-icon*='gallery']", "[data-icon*='image']"],
     # the Send button of the file preview (the one the person presses)
     "send": [
         "span[data-icon='send']", "span[data-icon='wds-ic-send-filled']",
@@ -188,6 +192,7 @@ class SendItem:
     # or "changed": sent, but the guest's card has changed since (so it is ready to send again)
     last_time: str = ""  # when that was (from the log)
     card: str = ""  # the check of the guest's made card: the log keeps which card was sent
+    send_as: str = "pdf"  # pdf | picture: the PDF, or the card's pages as pictures shown in the chat
 
     def to_json(self) -> dict:
         d = asdict(self)
@@ -316,6 +321,7 @@ def plan_sends(project: Project, table: DataTable) -> list[SendItem]:
             phone=phone, phone_text=phone_text, file=pdf,
             message=placeholders.fill(settings.message, values).text.strip(),
             problem=problem, fix=fix, card=(entry.check or "") if entry else "",
+            send_as=settings.send_as,
         )
         if phone:
             if phone in first_row_with:
@@ -380,13 +386,15 @@ _FOCUS_CAPTION_JS = """(selectors) => {
 }"""
 
 _MAKE_FILE_JS = """
-  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   const dt = new DataTransfer();
-  dt.items.add(new File([bytes], name, { type: "application/pdf" }));
+  for (const [name, b64, type] of files) {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    dt.items.add(new File([bytes], name, { type }));
+  }
 """
 
-# paste the PDF into the message box, as Ctrl+V of a copied file would
-_PASTE_FILE_JS = """async ([name, b64]) => {""" + _MAKE_FILE_JS + """
+# paste the card (the PDF, or its pictures) into the message box, as Ctrl+V of copied files would
+_PASTE_FILE_JS = """async (files) => {""" + _MAKE_FILE_JS + """
   const active = document.activeElement;
   const target = (active && active.isContentEditable) ? active
     : (document.querySelector('footer [contenteditable="true"]') || document.body);
@@ -395,8 +403,8 @@ _PASTE_FILE_JS = """async ([name, b64]) => {""" + _MAKE_FILE_JS + """
   return true;
 }"""
 
-# drop the PDF onto the chat; WhatsApp shows its drop area only after "dragenter", so wait for it
-_DROP_FILE_JS = """async ([name, b64]) => {""" + _MAKE_FILE_JS + """
+# drop the card onto the chat; WhatsApp shows its drop area only after "dragenter", so wait for it
+_DROP_FILE_JS = """async (files) => {""" + _MAKE_FILE_JS + """
   const main = document.querySelector("#main") || document.body;
   const r = main.getBoundingClientRect();
   const x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -574,6 +582,29 @@ class WhatsAppWeb:
             return False, "WhatsApp did not confirm that the card was sent"
         return True, ""
 
+    def send_pictures(self, wid: str, pdf: Path, message: str) -> tuple[bool, str]:
+        """The card's pages as pictures, one message each; the message goes with the first."""
+        import base64
+
+        pictures = card_pictures(pdf)
+        for i, (name, data) in enumerate(pictures):
+            data_url = "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+            try:
+                result = self.page.evaluate("""async ([wid, dataUrl, filename, caption]) => {
+                    const sent = await WPP.chat.sendFileMessage(wid, dataUrl, {
+                        type: "image", filename, mimetype: "image/jpeg",
+                        caption: caption || undefined, waitForAck: true, markIsRead: false,
+                    });
+                    return { id: sent && sent.id ? String(sent.id) : null, ack: sent ? sent.ack : null };
+                }""", [wid, data_url, name, message if i == 0 else ""])
+            except Exception as e:
+                part = f" (picture {i + 1} of {len(pictures)})" if len(pictures) > 1 else ""
+                return False, f"WhatsApp did not accept the card{part} ({str(e).strip().splitlines()[0][:120]})"
+            if not result or not result.get("id") or (result.get("ack") is not None and result["ack"] < 0):
+                part = f" picture {i + 1} of {len(pictures)}" if len(pictures) > 1 else ""
+                return False, f"WhatsApp did not confirm that the card{part} was sent"
+        return True, ""
+
     def wait_for_decision(self, row: int, control: "SendControl") -> str:
         """Wait for the person's choice in InviteKit for this guest: 'send' | 'skip' | 'stop' | 'closed'."""
         while True:
@@ -612,15 +643,17 @@ class WhatsAppWeb:
     def outgoing_count(self) -> int:
         return sum(self.page.locator(sel).count() for sel in SELECTORS["outgoing"])
 
-    def attach(self, pdf: Path, message: str) -> tuple[bool, str]:
-        """Put the PDF into WhatsApp's file preview and write the caption. Three ways are tried in
-        turn; each counts only if the preview with its Send button actually appears."""
+    def attach(self, files: list[Path], message: str, kind: str = "pdf") -> tuple[bool, str]:
+        """Put the card (the PDF, or its pictures when ``kind`` is "picture") into WhatsApp's preview
+        and write the caption. Three ways are tried in turn; each counts only if the preview with its
+        Send button actually appears."""
         self.notes = []
+        files = [Path(f) for f in ([files] if isinstance(files, (str, Path)) else files)]
         baseline = self._visible_send_selectors()  # Send-like icons already on the page are not the preview
         for name, way in (("attach menu", self._attach_via_menu), ("paste", self._attach_via_paste),
                           ("drop", self._attach_via_drop)):
             try:
-                way(pdf)
+                way(files, kind)
             except Exception as e:
                 self.notes.append(f"{name}: {str(e).strip().splitlines()[0][:160]}")
                 self._close_menu()
@@ -634,7 +667,8 @@ class WhatsAppWeb:
                 return True, ""
             self.notes.append(f"{name}: no file preview appeared")
             self._close_menu()
-        return False, "the PDF could not be attached in WhatsApp Web"
+        return False, ("the card's pictures could not be attached in WhatsApp Web" if kind == "picture"
+                       else "the PDF could not be attached in WhatsApp Web")
 
     # ---- the three ways of attaching
     def _click_nearest_visible(self, locator) -> None:
@@ -648,40 +682,46 @@ class WhatsAppWeb:
             target = target.locator("xpath=..")
         raise WhatsAppError("found the control, but nothing around it can be clicked")
 
-    def _attach_via_menu(self, pdf: Path) -> None:
+    def _attach_via_menu(self, files: list[Path], kind: str = "pdf") -> None:
         button = self._find("attach", timeout=6, visible=False)
         if button is None:
             raise WhatsAppError("no attach button found in the chat")
         self._click_nearest_visible(button)
         self.page.wait_for_timeout(600)
-        index = self.page.evaluate("""() => [...document.querySelectorAll("input[type='file']")].findIndex((i) => {
+        # a field that takes pictures ("Photos & videos"), or one that takes documents
+        index = self.page.evaluate("""(pictures) => [...document.querySelectorAll("input[type='file']")].findIndex((i) => {
             const accept = (i.getAttribute("accept") || "").trim();
-            return accept === "" || accept === "*" || !accept.startsWith("image");   // a field that takes documents
-        })""")
+            return pictures ? accept.startsWith("image") : (accept === "" || accept === "*" || !accept.startsWith("image"));
+        })""", kind == "picture")
+        paths = [str(f) for f in files]
         if index >= 0:
-            self.page.locator("input[type='file']").nth(index).set_input_files(str(pdf))
+            self.page.locator("input[type='file']").nth(index).set_input_files(paths)
             return
-        item = self._find("document_item", timeout=3, visible=False)
+        key, entry = ("photos_item", "Photos") if kind == "picture" else ("document_item", "Document")
+        item = self._find(key, timeout=3, visible=False)
         if item is None:
-            raise WhatsAppError("the attach menu has no Document entry InviteKit recognises")
+            raise WhatsAppError(f"the attach menu has no {entry} entry InviteKit recognises")
         with self.page.expect_file_chooser(timeout=6000) as chooser:
             self._click_nearest_visible(item)
-        chooser.value.set_files(str(pdf))
+        chooser.value.set_files(paths)
 
-    def _file_args(self, pdf: Path) -> list[str]:
+    @staticmethod
+    def _file_args(files: list[Path]) -> list[list[str]]:
         import base64
 
-        return [pdf.name, base64.b64encode(pdf.read_bytes()).decode("ascii")]
+        types = {".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
+        return [[f.name, base64.b64encode(f.read_bytes()).decode("ascii"), types.get(f.suffix.lower(), "application/octet-stream")]
+                for f in files]
 
-    def _attach_via_paste(self, pdf: Path) -> None:
+    def _attach_via_paste(self, files: list[Path], kind: str = "pdf") -> None:
         box = self._find("compose", timeout=3)
         if box is None:
             raise WhatsAppError("no message box to paste into")
         box.click(timeout=3000)
-        self.page.evaluate(_PASTE_FILE_JS, self._file_args(pdf))
+        self.page.evaluate(_PASTE_FILE_JS, self._file_args(files))
 
-    def _attach_via_drop(self, pdf: Path) -> None:
-        self.page.evaluate(_DROP_FILE_JS, self._file_args(pdf))
+    def _attach_via_drop(self, files: list[Path], kind: str = "pdf") -> None:
+        self.page.evaluate(_DROP_FILE_JS, self._file_args(files))
 
     # ---- the preview
     def _visible_send_selectors(self) -> set[str]:
@@ -858,7 +898,10 @@ def _send_direct(item: SendItem, session: WhatsAppWeb, state: SendState, control
     if decision != "send":
         return {"skip": "skipped", "stop": "stopped", "closed": "closed"}[decision], ""
     state.phase, state.message = "sending", f"Sending {item.name}'s card…"
-    ok, detail = session.send_document(wid, item.file, item.message)
+    if item.send_as == "picture":
+        ok, detail = session.send_pictures(wid, item.file, item.message)
+    else:
+        ok, detail = session.send_document(wid, item.file, item.message)
     return ("sent" if ok else "failed"), detail
 
 
@@ -869,7 +912,11 @@ def _send_via_page(item: SendItem, session: WhatsAppWeb, state: SendState, contr
     if status != "ok":
         return status, detail
     before = session.outgoing_count()
-    attached, detail = session.attach(item.file, item.message)
+    if item.send_as == "picture":  # the pictures are saved next to the PDFs, so the page can be given files
+        attached, detail = session.attach(write_pictures(item.file, item.file.parent / PICTURES_FOLDER),
+                                          item.message, kind="picture")
+    else:
+        attached, detail = session.attach([item.file], item.message)
     if not attached:
         return "attach_failed", detail
     state.phase, state.message = "your_turn", f"Check the chat with {item.name}, then press Send in the WhatsApp window."

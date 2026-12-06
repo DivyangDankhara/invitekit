@@ -100,8 +100,9 @@ PDFs, one per guest. After a change, only the cards that changed are made again.
 <p align="center"><img src="docs/images/make.webp" width="100%" alt="The Review & make page: a gallery of every guest's card, with names in Hindi, Arabic, Chinese, Spanish, Tamil, Russian, Japanese and Swahili"></p>
 
 **4 · Send.** Choose who gets their card now. InviteKit opens WhatsApp Web and shows each guest's
-chat with their card and your message. You check the name and press Send. It goes a few cards at a
-time, with a pause between them, and remembers who already has theirs.
+chat with their card and your message: the PDF, or a picture of the card shown right in the chat.
+You check the name and press Send. It goes a few cards at a time, with a pause between them, and
+remembers who already has theirs.
 
 <p align="center"><img src="docs/images/send.webp" width="100%" alt="The Send page: guests from India, the United Arab Emirates, China and Spain with their numbers, how many cards to send at a time, and a sample of the message"></p>
 

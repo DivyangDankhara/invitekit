@@ -353,7 +353,8 @@ function drawSide() {
   x.sample.hidden = !first;
   if (first) {
     x.sample.replaceChildren(
-      h("div", {}, h("span", { class: "muted", text: `For ${first.name}, ${first.phone_pretty}: ` }), h("b", { text: first.file || "" })),
+      h("div", {}, h("span", { class: "muted", text: `For ${first.name}, ${first.phone_pretty}: ` }), h("b", { text: first.file || "" }),
+        first.send_as === "picture" ? h("span", { class: "muted", text: ", as a picture" }) : null),
       first.message ? h("div", { text: first.message }) : h("div", {}, "No message, only the card. ",
         h("button", { type: "button", class: "linkbtn", text: "Add a message", onclick: () => openSettings("textarea") })));
   }
@@ -455,7 +456,7 @@ function renderSending(b, mine) {
       currentRow = st.current.row;
       name.textContent = st.current.name;
       phone.textContent = st.current.phone_pretty;
-      file.textContent = st.current.file || "";
+      file.textContent = st.current.file ? `${st.current.file}${st.current.send_as === "picture" ? ", as a picture" : ""}` : "";
     }
     status.textContent = st.message;
     note.textContent = st.note || "";
