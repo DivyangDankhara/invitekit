@@ -2,7 +2,8 @@
 
 What may come to InviteKit next (updated 25 November 2026). What it can already do is in
 [FEATURES.md](FEATURES.md). This is a direction, not a promise: plans change with what people who
-send invitations need. Ideas and votes are welcome in the issues.
+send invitations need. Ideas and votes are welcome in the [issues](https://github.com/DivyangDankhara/invitekit/issues): each
+item under *Next* has its own, where a 👍 counts as a vote.
 
 ## Done
 
@@ -22,10 +23,10 @@ send invitations need. Ideas and votes are welcome in the issues.
 
 | | What it would do |
 |---|---|
-| **The editor in more languages** | The app's own buttons and text translated, starting with the languages people ask for. Translations are welcome. |
-| **Guest-list helpers for more languages** | What Gujarati has today for other languages too: title suggestions, a "with family" tick, column headings understood when importing an Excel list. |
-| **Names in the guest's own script** | Suggest how a name typed in English letters is written in Devanagari, Gujarati, Arabic and others, learning from your corrections. Typing by hand stays the default; anything that sends names to an online service would be a choice you turn on. |
-| **Client folders** | For card designers: group invitations by client, duplicate and archive them. |
+| **The editor in more languages** | The app's own buttons and text translated, starting with the languages people ask for. Translations are welcome. ([#1](https://github.com/DivyangDankhara/invitekit/issues/1)) |
+| **Guest-list helpers for more languages** | What Gujarati has today for other languages too: title suggestions, a "with family" tick, column headings understood when importing an Excel list. ([#2](https://github.com/DivyangDankhara/invitekit/issues/2)) |
+| **Names in the guest's own script** | Suggest how a name typed in English letters is written in Devanagari, Gujarati, Arabic and others, learning from your corrections. Typing by hand stays the default; anything that sends names to an online service would be a choice you turn on. ([#3](https://github.com/DivyangDankhara/invitekit/issues/3)) |
+| **Client folders** | For card designers: group invitations by client, duplicate and archive them. ([#4](https://github.com/DivyangDankhara/invitekit/issues/4)) |
 
 ## Later
 
