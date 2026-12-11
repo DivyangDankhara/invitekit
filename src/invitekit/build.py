@@ -15,6 +15,7 @@ import pymupdf
 from . import placeholders, selection
 from .data import DataTable
 from .engine import Engine
+from .pictures import FOLDER as PICTURES_FOLDER, write_pictures
 from .models import ImageField, Project, QrField, TextField
 from .naming import UniqueNames, safe_filename
 from .report import Report, error
@@ -147,6 +148,7 @@ class BuildResult:
     files: list[Path] = field(default_factory=list)  # per-row PDFs
     combined: Optional[Path] = None
     zip: Optional[Path] = None
+    pictures: list[Path] = field(default_factory=list)  # with output.pictures: each card's pages as JPGs
     failed_rows: list[int] = field(default_factory=list)  # spreadsheet row numbers
     report: Report = field(default_factory=Report)
 
@@ -201,6 +203,8 @@ def build(
                         path = out / names.take(name)
                         doc.save(path, garbage=3, deflate=True)
                         result.files.append(path)
+                        if project.output.pictures:
+                            result.pictures += write_pictures(path, out / PICTURES_FOLDER)
                         row_files[row.number] = Made(path, card_check(check_columns, engine.values(row, n)))
                         label = path.name
                 if combined is not None:

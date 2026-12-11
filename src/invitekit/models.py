@@ -269,6 +269,10 @@ class WhatsAppSettings(_Model):
         description="Added to numbers written without a country code (91 = India). Write +code for other countries.",
     )
     message: Template = Field("", description="Text sent with the PDF; may use {Column} placeholders")
+    send_as: Literal["pdf", "picture"] = Field(
+        "pdf",
+        description="How each guest gets their card: the PDF, or pictures (one per page) shown right in the chat",
+    )
 
 
 class Output(_Model):
@@ -284,6 +288,9 @@ class Output(_Model):
     pages: PageSelection = Field("all", description="Which template pages to include in the output")
     compress_images: Optional[ImageCompression] = Field(
         None, description="Shrink pictures for smaller files (e.g. for WhatsApp)"
+    )
+    pictures: bool = Field(
+        False, description="Also save each card as pictures (JPG, one per page) in a 'pictures' folder next to the PDFs"
     )
 
     @model_validator(mode="after")

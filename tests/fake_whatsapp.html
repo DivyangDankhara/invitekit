@@ -45,8 +45,8 @@
     if (MODE === "chooser") attach.onclick = chooserMenu;
     if (MODE === "paste") {
       main.querySelector("footer [contenteditable]").addEventListener("paste", (e) => {
-        const file = e.clipboardData && e.clipboardData.files[0];
-        if (file) { e.preventDefault(); preview(file); }
+        const files = e.clipboardData && [...e.clipboardData.files];
+        if (files && files.length) { e.preventDefault(); preview(files); }
       });
     }
     if (MODE === "drop") document.addEventListener("dragenter", showDropArea);
@@ -54,23 +54,24 @@
 
   function classicMenu() {
     const menu = document.createElement("div");
-    menu.innerHTML = '<input type="file" accept="image/*,video/mp4"><input type="file" accept="*">';
+    menu.innerHTML = '<input type="file" accept="image/*,video/mp4" multiple><input type="file" accept="*" multiple>';
     document.body.append(menu);
-    menu.querySelector('input[accept="*"]').onchange = (e) => preview(e.target.files[0], menu);
+    for (const field of menu.querySelectorAll("input")) field.onchange = (e) => preview([...e.target.files], menu);
   }
 
   function chooserMenu() {
     const menu = document.createElement("div");
     menu.setAttribute("role", "menu");
     menu.innerHTML = `<div id="photos"><span data-icon="wds-ic-photos"></span>Photos &amp; videos
-        <input type="file" accept="image/*,video/mp4" hidden></div>
+        <input type="file" accept="image/*,video/mp4" multiple hidden></div>
       <div id="doc"><span data-icon="wds-ic-document-filled"></span>Document</div>`;
     document.body.append(menu);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.remove(); }, { once: true });
+    menu.querySelector("#photos input").onchange = (e) => preview([...e.target.files], menu);
     menu.querySelector("#doc").onclick = () => {
       const field = document.createElement("input");   // never added to the page: a file picker opens
       field.type = "file";
-      field.onchange = () => preview(field.files[0], menu);
+      field.onchange = () => preview([...field.files], menu);
       field.click();
     };
   }
@@ -84,14 +85,15 @@
     area.addEventListener("drop", (e) => {
       e.preventDefault();
       area.remove();
-      const file = e.dataTransfer.files[0];
-      if (file) preview(file);
+      const files = [...e.dataTransfer.files];
+      if (files.length) preview(files);
     });
     document.body.append(area);
   }
 
-  function preview(file, menu) {
+  function preview(files, menu) {
     if (menu) menu.remove();
+    const file = files[0];   // the preview shows the first; Send sends them all, the caption with the first
     const pv = document.createElement("div");
     pv.innerHTML = `<div class="doc">${file.name}</div><div class="caption" contenteditable="true"></div>
       <button id="send" aria-label="Send"><span data-icon="${SEND_ICON}">Send</span></button>`;
@@ -99,11 +101,13 @@
     const caption = pv.querySelector(".caption");
     caption.focus();
     pv.querySelector("#send").onclick = () => {
-      const m = document.createElement("div");
-      m.className = "message-out";
-      m.textContent = file.name;
-      main.querySelector(".messages").append(m);
-      fetch("/record", { method: "POST", body: JSON.stringify({ phone, file: file.name, caption: caption.innerText, size: file.size }) });
+      files.forEach((f, i) => {
+        const m = document.createElement("div");
+        m.className = "message-out";
+        m.textContent = f.name;
+        main.querySelector(".messages").append(m);
+        fetch("/record", { method: "POST", body: JSON.stringify({ phone, file: f.name, caption: i ? "" : caption.innerText, size: f.size, type: f.type }) });
+      });
       pv.remove();
     };
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") pv.remove(); }, { once: true });

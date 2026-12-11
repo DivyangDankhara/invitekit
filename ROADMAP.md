@@ -13,7 +13,7 @@ item under *Next* has its own, where a 👍 counts as a vote.
 | The editor, one page per step | Guests, Design, Review & make, Send, with a step bar, saving as you go, and home showing each invitation's status |
 | Guest list | A guest table in the editor, contacts from your phone, Excel lists with their columns matched, warnings about the same guest twice |
 | Any language, any script | Names in 29 scripts, each printed in a font made for it, chosen automatically |
-| Sending on WhatsApp | Each guest's card and message in WhatsApp Web; you press Send for every guest; a few cards at a time, with pauses; a log of who has theirs |
+| Sending on WhatsApp | Each guest's card and message in WhatsApp Web, as a PDF or as a picture shown in the chat; you press Send for every guest; a few cards at a time, with pauses; a log of who has theirs |
 | RSVP with no server | A Google Form link with each guest's name filled in, as a QR code or in the message |
 | Saved designs | A design saved as one `.invitekit` file, to start the next invitation from or to share |
 | Ready-made designs | Four designs for when there is no card from a designer: two weddings, a birthday, a celebration |

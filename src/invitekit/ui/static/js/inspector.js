@@ -613,10 +613,16 @@ function whatsappSection(p, into = samples) {
     },
   });
 
+  const sendAs = optionCards("send-as", [
+    { value: "pdf", title: "The PDF", desc: "A file the guest opens. Best for printing, and for links in the card." },
+    { value: "picture", title: "A picture", desc: "Shown right in the chat, no file to open. One picture for each page of the card." },
+  ], w.send_as || "pdf", (v) => setW({ send_as: v }), "Send the card as");
+
   const sec = section("Sending on WhatsApp",
     note("InviteKit shows each guest's chat in WhatsApp Web. When you press Send, their card goes with this message."),
     h("div", { class: "grid2" }, labeled("Phone numbers are in", column), labeled("Country code", code)),
     note("Numbers without a country code get this one (91 is India). Write +44… for other countries."),
+    labeled("Send the card as", sendAs),
     labeled("Message with the card", tokenField(message, { columns: () => S.st.columns })),
     chips((tok) => insertAt(message, tok, (v) => setW({ message: v }, { history: false }))),
     sample(() => S.project.whatsapp?.message || "", into),
@@ -749,7 +755,8 @@ function outputSection(p, into = samples) {
     sample(() => S.project.output?.filename || "", into),
     toggle("Also make one PDF with every card (for printing)", Boolean(o.combined), (v) => setO({ combined: v ? "all-invitations.pdf" : null })),
     toggle("Also put all the PDFs in a zip file", Boolean(o.zip), (v) => setO({ zip: v ? "invitations.zip" : null, per_row: true })),
-    toggle("Smaller files for WhatsApp and email", Boolean(o.compress_images), (v) => setO({ compress_images: v ? { dpi: 150, quality: 80 } : null })));
+    toggle("Smaller files for WhatsApp and email", Boolean(o.compress_images), (v) => setO({ compress_images: v ? { dpi: 150, quality: 80 } : null })),
+    toggle("Also save each card as a picture (JPG), in a pictures folder", Boolean(o.pictures), (v) => setO({ pictures: v })));
   sec.id = "outputSettings";
   return sec;
 }

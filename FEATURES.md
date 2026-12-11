@@ -52,7 +52,8 @@ Everything InviteKit can do today (version 0.2.0, November 2026). How to use eac
   over it; fill, outline, rounded corners and see-through.
 - **Output.** One PDF per guest named as you like (`{Name}.pdf`, unsafe characters removed,
   duplicates numbered), and optionally one PDF with every card for the printer, a zip of all
-  the PDFs, only some of the card's pages, and smaller files for WhatsApp.
+  the PDFs, only some of the card's pages, smaller files for WhatsApp, and each card as pictures
+  (JPG, one per page) for a status, a story or any other app.
 - **Positions** in points, millimetres, centimetres or inches; switching units converts every box.
 - **Guest lists** from Excel (`.xlsx`, `.xlsm`, any sheet, column names on any row) or CSV/TSV.
   Numbers read the way you typed them (`11`, not `11.0`).
@@ -155,7 +156,9 @@ Everything InviteKit can do today (version 0.2.0, November 2026). How to use eac
 
 ## Sending on WhatsApp
 
-- **Each guest's own PDF with your message**, sent from your WhatsApp through WhatsApp Web, in a
+- **The card as a PDF or as a picture**: a picture shows right in the chat, with nothing to open
+  (one picture per page, the message with the first); a PDF is best for printing and links.
+- **Each guest's own card with your message**, sent from your WhatsApp through WhatsApp Web, in a
   browser window InviteKit opens (Microsoft Edge or Chrome). Log in once with the QR code; the
   login is remembered on this computer until you choose *Forget*.
 - **You stay in charge**: for each guest InviteKit checks the number is on WhatsApp, shows their

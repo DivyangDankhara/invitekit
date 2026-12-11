@@ -253,9 +253,16 @@ come back to the Send page to see it.
    the QR code with WhatsApp on your phone (Settings, Linked devices); the login is remembered on this
    computer until you click *Forget the WhatsApp login* in the settings.
 2. For each guest, InviteKit checks the number is on WhatsApp and shows their chat in that window.
-3. **You** check the name and press **Send to <name>** in InviteKit (Enter works too). Their PDF is sent
-   with your message, and InviteKit moves to the next guest. *Skip this guest* and *Stop sending* are
-   always available. Nothing is ever sent without that press.
+3. **You** check the name and press **Send to <name>** in InviteKit (Enter works too). Their card is
+   sent with your message, and InviteKit moves to the next guest. *Skip this guest* and *Stop sending*
+   are always available. Nothing is ever sent without that press.
+
+**PDF or picture.** Under *Send the card as*, choose **The PDF** (a file the guest opens: best for
+printing, and for links in the card) or **A picture** (shown right in the chat, nothing to open).
+As a picture, each page of the card becomes one sharp JPG, made from the guest's PDF, so it always
+says the same; the message goes with the first picture. To keep the pictures as files too, for a
+status, a story or another app, tick *Also save each card as a picture* under *File names and
+extras* on the Review & make page: they are saved in a `pictures` folder next to the PDFs.
 
 ### Calm batches
 
@@ -544,6 +551,7 @@ Bundled fonts (all cover Gujarati and English): `NotoSansGujarati-Regular.ttf`,
 | `zip` | none | Also pack the per-row PDFs into this zip |
 | `pages` | `all` | Which template pages go into the output |
 | `compress_images` | off | `{dpi: 150, quality: 80}` makes files smaller by reducing large pictures (e.g. for WhatsApp) |
+| `pictures` | `false` | Also save each card as pictures (JPG, one per page, 2048 px on the long side) in a `pictures` folder next to the PDFs: `Asha.jpg`, or `Asha (page 1).jpg`, `Asha (page 2).jpg`… |
 
 ### `whatsapp`
 
@@ -552,6 +560,7 @@ Bundled fonts (all cover Gujarati and English): `NotoSansGujarati-Regular.ttf`,
 | `phone` | `"{Phone}"` | The guest's number: a column, or several, e.g. `"{Mobile}"` |
 | `country_code` | `"91"` | Added to numbers written without one |
 | `message` | none | Sent with each card; may use `{Column}` placeholders and several lines |
+| `send_as` | `pdf` | `pdf`, or `picture`: each page of the card as a picture shown in the chat, the message with the first |
 
 ```yaml
 whatsapp:
