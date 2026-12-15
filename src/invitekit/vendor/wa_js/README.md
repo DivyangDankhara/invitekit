@@ -1,11 +1,11 @@
 # WA-JS (vendored)
 
-`wppconnect-wa.js` is **WA-JS v4.8.2** by the WPPConnect Team, Apache-2.0 (see `LICENSE`; licences of
+`wppconnect-wa.js` is **WA-JS v4.8.6** by the WPPConnect Team, Apache-2.0 (see `LICENSE`; licences of
 the code bundled inside it are in `wppconnect-wa.js.LICENSE.txt`).
 
-- Source: npm package `@wppconnect/wa-js@4.8.2`, file `dist/wppconnect-wa.js`
-  (npm integrity `sha512-3xMNZt/rCrJKZBmfD428LsaGakYGvq4vNmH+AzKM2uf7x3/XL4tpyqKO/MtB7NFQmh8UlL957tGOu3i5iMOQqw==`)
-- SHA-256 of `wppconnect-wa.js`: `b1a9c3c42357ad2a9fb7504f460c909dcf0e2b1ad8129abdb485f151164a4b10`
+- Source: npm package `@wppconnect/wa-js@4.8.6`, file `dist/wppconnect-wa.js`
+  (npm integrity `sha512-A9DVHdUPBjt+2jdvmeL2Svc4hivZ7pbCtOmWLhINLya+Z4PGipKtcJX3eI9Mja9kq/G7oaYtNRMxvayIGkxz9g==`)
+- SHA-256 of `wppconnect-wa.js`: `7083613c1b5da452b13952ab9a3ca2479a737e447f3348d5e801326f890c42db`
   (InviteKit checks this before loading the file into WhatsApp Web, and refuses a changed file)
 
 InviteKit loads it into the WhatsApp Web window it opens, to check numbers and send each guest their

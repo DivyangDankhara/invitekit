@@ -52,7 +52,7 @@ CALM_PAUSE = (6.0, 12.0)  # seconds between two cards (random in this range)
 # WA-JS (vendor/wa_js, Apache-2.0) lets InviteKit use WhatsApp Web's own functions to check numbers and
 # send documents, instead of clicking through the page. Only this exact, reviewed file is ever loaded.
 WA_JS_PATH = Path(__file__).with_name("vendor") / "wa_js" / "wppconnect-wa.js"
-WA_JS_SHA256 = "b1a9c3c42357ad2a9fb7504f460c909dcf0e2b1ad8129abdb485f151164a4b10"
+WA_JS_SHA256 = "7083613c1b5da452b13952ab9a3ca2479a737e447f3348d5e801326f890c42db"
 WA_JS_CONFIG = {
     "disableGoogleAnalytics": True,  # WA-JS otherwise reports usage to Google Analytics
     "linkPreviewApiServers": [],  # otherwise link previews come from third-party servers
