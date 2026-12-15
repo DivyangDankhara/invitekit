@@ -100,15 +100,16 @@
     document.body.append(pv);
     const caption = pv.querySelector(".caption");
     caption.focus();
-    pv.querySelector("#send").onclick = () => {
-      files.forEach((f, i) => {
+    pv.querySelector("#send").onclick = async () => {
+      const text = caption.innerText;
+      pv.remove();
+      for (const [i, f] of files.entries()) {   // one after the other, so the test sees them in order
         const m = document.createElement("div");
         m.className = "message-out";
         m.textContent = f.name;
         main.querySelector(".messages").append(m);
-        fetch("/record", { method: "POST", body: JSON.stringify({ phone, file: f.name, caption: i ? "" : caption.innerText, size: f.size, type: f.type }) });
-      });
-      pv.remove();
+        await fetch("/record", { method: "POST", body: JSON.stringify({ phone, file: f.name, caption: i ? "" : text, size: f.size, type: f.type }) });
+      }
     };
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") pv.remove(); }, { once: true });
     if (MANUAL.includes(phone)) return;
