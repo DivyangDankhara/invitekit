@@ -566,6 +566,12 @@ input[type="range"] { accent-color: var(--action); width: 100%; min-height: var(
 .send__batchrow { display: grid; gap: var(--sp-6); font-weight: 500; }
 .send__batch { display: flex; width: 100%; }
 .send__batch button { flex: 1 1 auto; }
+.send__auto { display: grid; gap: var(--sp-8); }
+.send__danger {
+  display: grid; gap: var(--sp-4); padding: var(--sp-12) var(--sp-16); border-radius: var(--r-panel);
+  background: var(--blocked-tint); box-shadow: inset 4px 0 0 var(--blocked); color: var(--ink); font-size: var(--t-s);
+}
+.send__danger b { color: var(--blocked); }
 .send__break { margin: 0; padding: var(--sp-12) var(--sp-16); border-radius: var(--r-panel); background: var(--paper-2); box-shadow: inset 4px 0 0 var(--ink-2); }
 
 /* ------------------------------------------------------------------ guest list */

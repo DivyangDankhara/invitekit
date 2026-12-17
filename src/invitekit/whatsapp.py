@@ -48,6 +48,12 @@ SEND_LOG_NAME = "whatsapp-log.csv"
 # batch and wait a little between cards; both can be changed.
 CALM_BATCH = 25  # cards per sitting
 CALM_PAUSE = (6.0, 12.0)  # seconds between two cards (random in this range)
+BATCH_SIZES = (10, 25, 50, 100, 200)  # what the editor offers
+DAILY_MAX = 200  # cards in one day at most, however they are sent
+# Automatic sending (off unless chosen): InviteKit presses Send itself. It waits 10 to 20 seconds after
+# WhatsApp confirms each card was sent (a different time each card, so the pace is not machine-like).
+AUTO_PAUSE = (10.0, 20.0)
+AUTO_DETAIL = "sent automatically"  # in the log, for cards nobody pressed Send for
 
 # WA-JS (vendor/wa_js, Apache-2.0) lets InviteKit use WhatsApp Web's own functions to check numbers and
 # send documents, instead of clicking through the page. Only this exact, reviewed file is ever loaded.
@@ -234,6 +240,11 @@ def sent_today(out_dir: Path, today: Optional[dt.date] = None) -> int:
     """How many cards the log says were sent today (on this computer's clock)."""
     day = (today or dt.date.today()).isoformat()
     return sum(rec["status"] == "sent" and rec.get("time", "").startswith(day) for rec in read_log_records(out_dir))
+
+
+def room_today(out_dir: Path, today: Optional[dt.date] = None) -> int:
+    """How many more cards may be sent today (DAILY_MAX a day at most)."""
+    return max(0, DAILY_MAX - sent_today(out_dir, today))
 
 
 def _last_record(records: list[dict[str, str]], row: int, name: str, phone: Optional[str]) -> Optional[dict[str, str]]:
@@ -795,6 +806,24 @@ class WhatsAppWeb:
             if i < len(lines) - 1:
                 self.page.keyboard.press("Shift+Enter")  # a new line; plain Enter would send
 
+    def press_send(self, before: int, timeout: float = 20) -> tuple[str, str]:
+        """Automatic sending: press the preview's Send button, as the person would, and wait until
+        WhatsApp shows the message as sent. ('sent' | 'failed' | 'closed', detail)."""
+        try:
+            self.page.locator(self._send_selector).first.click(timeout=5000)
+        except Exception as e:
+            if not self.is_open():
+                return "closed", ""
+            return "failed", f"InviteKit could not press Send ({str(e).strip().splitlines()[0][:120]})"
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if not self.is_open():
+                return "closed", ""
+            if not self._preview_open() and self.outgoing_count() > before:
+                return "sent", AUTO_DETAIL
+            self.page.wait_for_timeout(250)
+        return "failed", "WhatsApp did not show the card as sent"
+
     def cancel_preview(self) -> None:
         if self._preview_open():
             self.page.keyboard.press("Escape")
@@ -881,32 +910,46 @@ class SendState:
     finished: bool = False
     batch: Optional[int] = None  # stop after this many cards sent
     batch_done: bool = False  # stopped because the batch was full; the rest wait for next time
+    auto: bool = False  # automatic sending: InviteKit presses Send itself after each pause
 
     def to_json(self) -> dict:
         return asdict(self)
 
 
-def _send_direct(item: SendItem, session: WhatsAppWeb, state: SendState, control: SendControl) -> tuple[str, str]:
-    """WhatsApp Web's own functions: check the number, show the chat, wait for Send in InviteKit, send."""
+def _send_direct(item: SendItem, session: WhatsAppWeb, state: SendState, control: SendControl,
+                 auto: bool = False) -> tuple[str, str]:
+    """WhatsApp Web's own functions: check the number, show the chat, wait for Send in InviteKit
+    (or, sending automatically, go straight on), send."""
     state.phase, state.message = "checking", f"Checking {item.name}'s number…"
     wid = session.check_number(item.phone)
     if wid is None:
         return "not_on_whatsapp", NOT_ON_WHATSAPP
     session.show_chat(wid)
-    state.phase, state.message = "confirm", f"Press Send to send {item.name} their card."
-    decision = session.wait_for_decision(item.row, control)
-    if decision != "send":
-        return {"skip": "skipped", "stop": "stopped", "closed": "closed"}[decision], ""
-    state.phase, state.message = "sending", f"Sending {item.name}'s card…"
+    if auto:
+        if control.stopped:
+            return "stopped", ""
+        if control.take_skip(item.row):
+            return "skipped", ""
+    else:
+        state.phase, state.message = "confirm", f"Press Send to send {item.name} their card."
+        decision = session.wait_for_decision(item.row, control)
+        if decision != "send":
+            return {"skip": "skipped", "stop": "stopped", "closed": "closed"}[decision], ""
+    state.phase = "sending"
+    state.message = f"Sending {item.name}'s card{' automatically' if auto else ''}…"
     if item.send_as == "picture":
         ok, detail = session.send_pictures(wid, item.file, item.message)
     else:
         ok, detail = session.send_document(wid, item.file, item.message)
-    return ("sent" if ok else "failed"), detail
+    if ok:
+        return "sent", (AUTO_DETAIL if auto else "")
+    return "failed", detail
 
 
-def _send_via_page(item: SendItem, session: WhatsAppWeb, state: SendState, control: SendControl) -> tuple[str, str]:
-    """Clicking through the page: open the chat, attach, wait for Send in WhatsApp."""
+def _send_via_page(item: SendItem, session: WhatsAppWeb, state: SendState, control: SendControl,
+                   auto: bool = False) -> tuple[str, str]:
+    """Clicking through the page: open the chat, attach, wait for Send in WhatsApp (or, sending
+    automatically, press it)."""
     state.phase, state.message = "opening", f"Opening the chat with {item.name}…"
     status, detail = session.open_chat(item.phone)
     if status != "ok":
@@ -919,6 +962,12 @@ def _send_via_page(item: SendItem, session: WhatsAppWeb, state: SendState, contr
         attached, detail = session.attach([item.file], item.message)
     if not attached:
         return "attach_failed", detail
+    if auto:
+        if control.stopped:
+            session.cancel_preview()
+            return "stopped", ""
+        state.phase, state.message = "sending", f"Sending {item.name}'s card automatically…"
+        return session.press_send(before)
     state.phase, state.message = "your_turn", f"Check the chat with {item.name}, then press Send in the WhatsApp window."
     return session.wait_for_send(before, control, item.row), ""
 
@@ -930,21 +979,25 @@ def _calm_pause(seconds: float, state: SendState, control: SendControl) -> bool:
     while (left := end - time.monotonic()) > 0:
         if control.stopped:
             return False
-        state.message = f"A short pause before the next guest ({math.ceil(left)} s), to keep the pace of normal use."
+        state.message = (f"Next card in {math.ceil(left)} s. Sending automatically: Stop sending stops it." if state.auto
+                         else f"A short pause before the next guest ({math.ceil(left)} s), to keep the pace of normal use.")
         time.sleep(min(0.2, left))
     return not control.stopped
 
 
 def run_sending(items: list[SendItem], out_dir: Path, session: WhatsAppWeb,
                 state: SendState, control: SendControl, *,
-                batch: Optional[int] = None, pause: tuple[float, float] = (0.0, 0.0)) -> SendState:
-    """Send to ``items`` one by one. Every message needs the person's click on Send.
+                batch: Optional[int] = None, pause: tuple[float, float] = (0.0, 0.0),
+                auto: bool = False) -> SendState:
+    """Send to ``items`` one by one. Every message needs the person's click on Send, unless
+    ``auto``: then InviteKit presses Send itself after each pause (logged as sent automatically).
 
     ``batch``: stop after this many cards were sent (the rest wait for next time).
     ``pause``: wait a random time between these many seconds after each card sent.
     """
     state.counts["total"] = len(items)
     state.batch = batch or None
+    state.auto = auto
 
     def record(item: SendItem, status: str, detail: str = "") -> None:
         append_log(out_dir, item, status, detail)
@@ -974,7 +1027,7 @@ def run_sending(items: list[SendItem], out_dir: Path, session: WhatsAppWeb,
             if control.stopped:
                 break
             state.current = item.to_json()
-            status, detail = (_send_direct if direct else _send_via_page)(item, session, state, control)
+            status, detail = (_send_direct if direct else _send_via_page)(item, session, state, control, auto)
             if status == "attach_failed":
                 # it will fail the same way for every guest, so stop and leave a report for fixing it
                 record(item, "failed", detail)
@@ -988,6 +1041,11 @@ def run_sending(items: list[SendItem], out_dir: Path, session: WhatsAppWeb,
                     state.error = "The WhatsApp window was closed, so sending stopped."
                 break
             record(item, status, detail)
+            if auto and status == "failed":
+                # nobody is watching each card: stop rather than go on failing
+                state.error = (f"{item.name}'s card could not be sent ({detail}), so automatic sending stopped. "
+                               "The others are still waiting; start again when you are ready.")
+                break
             if status == "sent":
                 if state.batch and state.counts["sent"] >= state.batch:
                     state.batch_done = item is not items[-1]

@@ -19,7 +19,8 @@ explains the rest. Your invitations are kept in `Documents\InviteKit`, and updat
 - **Review & make:** every guest's card as a picture and every problem in one list; one PDF per guest,
   a PDF of all of them for printing, and a zip.
 - **Send on WhatsApp:** each guest's chat opens with their card and your message, and you press Send;
-  a few cards at a time with pauses, and a log of who has theirs.
+  a few cards at a time with pauses (200 a day at most), and a log of who has theirs. Sending
+  automatically is an option, off by default, with a warning in red.
 - **Four ready-made designs** for when you have no card from a designer: two weddings, a birthday and
   a celebration. Every word on them is yours to change, in any language.
 - **Saved designs:** a design in one `.invitekit` file, to start the next invitation from or to share.

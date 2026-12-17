@@ -40,8 +40,8 @@ from ..project import load_project, project_from_dict, save_project
 from ..report import Problem
 from ..tools import render_card_png, render_overlay, render_page_png
 from ..whatsapp import (
-    CALM_BATCH, CALM_PAUSE, WEB_URL, SendControl, SendState, WhatsAppWeb, default_profile_dir, forget_login,
-    guest_name_column, normalize_phone, plan_sends, run_sending, sent_today, summarize,
+    AUTO_PAUSE, BATCH_SIZES, CALM_BATCH, CALM_PAUSE, DAILY_MAX, WEB_URL, SendControl, SendState, WhatsAppWeb, default_profile_dir, forget_login,
+    guest_name_column, normalize_phone, plan_sends, room_today, run_sending, sent_today, summarize,
 )
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -331,6 +331,7 @@ def create_app(workspace: Path | str = ".", *, token: Optional[str] = None,
                whatsapp_url: str = WEB_URL, whatsapp_headless: bool = False,
                whatsapp_options: Optional[dict] = None,
                whatsapp_pause: tuple[float, float] = CALM_PAUSE,
+               whatsapp_auto_pause: tuple[float, float] = AUTO_PAUSE,
                update_check: Optional[UpdateCheck] = None) -> FastAPI:
     app = FastAPI(title="InviteKit", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     ws = Workspace(Path(workspace))
@@ -947,6 +948,10 @@ def create_app(workspace: Path | str = ".", *, token: Optional[str] = None,
             "remembered_login": default_profile_dir().exists(),
             "sent_today": sent_today(project.resolve(project.output.folder)),
             "batch": CALM_BATCH,
+            "batch_sizes": list(BATCH_SIZES),
+            "daily_max": DAILY_MAX,
+            "room_today": room_today(project.resolve(project.output.folder)),
+            "auto_pause": list(whatsapp_auto_pause),
         }
 
     @app.post("/api/whatsapp/start")
@@ -963,16 +968,23 @@ def create_app(workspace: Path | str = ".", *, token: Optional[str] = None,
         if not items:
             raise HTTPException(400, "Nobody to send to: every guest is already sent or needs a number or PDF first.")
         try:
-            batch = max(0, int(body.get("batch", CALM_BATCH) or 0))  # 0: everyone in one go
+            batch = max(0, int(body.get("batch", CALM_BATCH) or 0))  # 0: as many as today allows
         except (TypeError, ValueError):
             raise HTTPException(400, "The number of cards to send now must be a number.") from None
+        out_dir = project.resolve(project.output.folder)
+        room = room_today(out_dir)
+        if room <= 0:
+            raise HTTPException(400, f"{DAILY_MAX} cards were sent today, the most InviteKit sends in one day. "
+                                     "The others can be sent tomorrow; nobody gets a card twice.")
+        batch = min(batch or room, room, DAILY_MAX)
+        auto = bool(body.get("auto"))
         state, control = SendState(), SendControl()
         session = WhatsAppWeb(web_url=whatsapp_url, headless=whatsapp_headless, **(whatsapp_options or {}))
-        out_dir = project.resolve(project.output.folder)
         sending.update(state=state, control=control)
         threading.Thread(target=run_sending, args=(items, out_dir, session, state, control), daemon=True,
-                         kwargs={"batch": batch, "pause": whatsapp_pause}).start()
-        return {"ok": True, "count": len(items) if not batch else min(batch, len(items))}
+                         kwargs={"batch": batch, "pause": whatsapp_auto_pause if auto else whatsapp_pause,
+                                 "auto": auto}).start()
+        return {"ok": True, "count": min(batch, len(items)), "auto": auto}
 
     @app.get("/api/whatsapp/status")
     def whatsapp_status() -> dict:

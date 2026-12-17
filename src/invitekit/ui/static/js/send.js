@@ -149,12 +149,13 @@ function renderPlan(plan) {
   // the side: how many, how many at a time, a sample, and the start button
   let remembered = null; // calm batches: a few cards per sitting, remembered on this computer
   try { remembered = localStorage.getItem("invitekit.batch"); } catch { /* private window */ }
-  // four choices, all in view: a few cards at a time is the calm way
-  const SIZES = [["10", "10"], ["25", "25"], ["50", "50"], ["0", "Everyone"]];
+  // the choices, all in view: a few cards at a time is the calm way; never more than daily_max a day
+  const SIZES = plan.batch_sizes.map((v) => [String(v), String(v)]);
   x.batch = { value: remembered !== null && SIZES.some(([v]) => v === remembered) ? remembered : String(plan.batch) };
   x.batchSeg = h("div", { class: "seg send__batch", role: "group", "aria-label": "Cards to send at a time" },
     ...SIZES.map(([v, t]) => h("button", {
-      type: "button", "aria-pressed": String(v === x.batch.value), text: t, title: v === "0" ? "Everyone chosen, in one go" : `${t} cards, then a break`,
+      type: "button", "aria-pressed": String(v === x.batch.value), text: t,
+      title: Number(v) >= plan.daily_max ? `Up to ${plan.daily_max} cards: the most for one day` : `${t} cards, then a break`,
       onclick: (e) => {
         x.batch.value = v;
         for (const b of x.batchSeg.children) b.setAttribute("aria-pressed", String(b === e.currentTarget));
@@ -162,6 +163,14 @@ function renderPlan(plan) {
         drawSide();
       },
     })));
+  // automatic sending: off unless chosen, never remembered, with a warning in red while it is on
+  x.auto = h("input", { type: "checkbox", id: "sendAuto" });
+  x.autoWarn = h("div", { class: "send__danger", role: "alert", hidden: true },
+    h("b", { text: "Risky: WhatsApp may block your number." }),
+    h("span", { text: ` InviteKit will press Send for you, waiting ${plan.auto_pause[0]}–${plan.auto_pause[1]} seconds after each card is sent, with nobody checking each chat. Messages sent this way are what WhatsApp most often treats as spam: your number can be blocked for a while or for good. Use it only for guests who know you and have saved your number, and watch the first few cards.` }));
+  x.auto.addEventListener("change", () => { x.autoWarn.hidden = !x.auto.checked; drawSide(); });
+  x.autoRow = h("div", { class: "send__auto" },
+    h("label", { class: "check", for: "sendAuto" }, x.auto, "Keep sending without me pressing Send"), x.autoWarn);
   x.chosen = h("p", { class: "send__chosen" });
   x.chosenNote = h("p", { class: "insp__note" });
   x.sample = h("div", { class: "sample sample--message" });
@@ -175,13 +184,15 @@ function renderPlan(plan) {
     x.chosen, x.chosenNote,
     x.batchRow = h("div", { class: "send__batchrow" }, h("span", { text: "Cards at a time" }), x.batchSeg),
     x.calm = h("p", { class: "insp__note", text: "Many cards in one go, above all to people who have not saved your number, is what WhatsApp most often treats as spam. A few at a time is safer; InviteKit also waits a few seconds between cards." }),
+    x.room = h("p", { class: "insp__note", hidden: true }),
+    x.autoRow,
     x.sample, x.today, x.login);
   x.settings = h("details", { class: "card settings", id: "sendSettings" },
     h("summary", { class: "settings__title" }, h("span", { text: "Number, message and login" }), h("span", { class: "insp__caret", html: icon("down") })), whatsappSettings());
 
   b.replaceChildren(
     h("header", { class: "page__head" }, h("h1", { class: "page__title", text: "Send on WhatsApp" }), x.summary),
-    h("p", { class: "page__lead", text: "InviteKit opens WhatsApp Web and shows each chosen guest's chat. You check the name and press Send, and their card goes with your message. Nothing is sent without you." }),
+    h("p", { class: "page__lead", text: "InviteKit opens WhatsApp Web and shows each chosen guest's chat. You check the name and press Send, and their card goes with your message. Nothing is sent without you, unless you choose automatic sending." }),
     x.notices,
     h("div", { class: "review" },
       h("div", { class: "review__main" },
@@ -328,16 +339,22 @@ function drawSide() {
   const again = picked.filter((i) => i.status === "sent").length;
   const n = picked.length;
   const size = Number(x.batch.value);
+  const room = plan.room_today;
   const bar = x.choose.querySelector(".send__choosecount");
   if (bar) bar.textContent = n ? `${n} chosen` : "Nobody chosen";
-  const now = size ? Math.min(size, n) : n;
+  const now = Math.min(size || room, room, n);
+  for (const b of x.batchSeg.children) b.disabled = room <= 0;
+  x.room.hidden = room >= plan.daily_max;
+  x.room.textContent = room <= 0
+    ? `${plan.daily_max} cards were sent today, the most for one day. The rest can go tomorrow.`
+    : `${plural(room, "more card", "more cards")} can be sent today (${plan.daily_max} a day at most).`;
   // a finished job says so: everyone who can get their card has it
   const count = (status) => plan.items.filter((i) => i.status === status).length;
   const sent = count("sent");
   const waiting = count("problem");
   const done = !n && sent > 0 && !count("ready");
   x.side.classList.toggle("is-done", done);
-  for (const el of [x.batchRow, x.calm, x.login, x.start]) el.hidden = done;
+  for (const el of [x.batchRow, x.calm, x.login, x.start, x.autoRow]) el.hidden = done;
   if (done) {
     x.chosen.textContent = sent === plan.items.length ? `All ${plural(sent, "card is", "cards are")} sent` : `${plural(sent, "card is", "cards are")} sent`;
     x.chosenNote.textContent = `${waiting ? `${plural(waiting, "guest", "guests")} can't be sent yet: the list says what to fix. ` : ""}To send someone their card again, tick them in the list.`;
@@ -348,7 +365,9 @@ function drawSide() {
       : [again ? `${again} of them ${again === 1 ? "gets" : "get"} their card again.` : "", now < n ? `The first ${now} now; the others next time.` : ""].filter(Boolean).join(" ");
   }
   x.chosenNote.hidden = !x.chosenNote.textContent;
-  x.guide.textContent = done ? `${x.chosen.textContent}.` : n ? "Start when you are ready. WhatsApp Web opens, and you press Send for each guest." : x.chosenNote.textContent;
+  x.guide.textContent = done ? `${x.chosen.textContent}.` : !n ? x.chosenNote.textContent
+    : x.auto.checked ? "Start when you are ready. WhatsApp Web opens, and InviteKit sends each card by itself."
+      : "Start when you are ready. WhatsApp Web opens, and you press Send for each guest.";
   const first = picked[0];
   x.sample.hidden = !first;
   if (first) {
@@ -364,8 +383,11 @@ function drawSide() {
   x.login.textContent = plan.remembered_login
     ? "Your WhatsApp login is remembered on this computer."
     : "The first time, the WhatsApp window shows a QR code. Scan it with WhatsApp on your phone (Settings, Linked devices). It is remembered after that.";
-  x.start.disabled = !n;
-  x.start.textContent = !n ? "Choose who to send to" : now < n ? `Start with ${now} of ${n}` : `Start sending to ${plural(n, "guest", "guests")}`;
+  x.start.disabled = !n || room <= 0;
+  x.start.classList.toggle("btn--danger-solid", x.auto.checked && !done);
+  x.start.textContent = !n ? "Choose who to send to" : room <= 0 ? "No more cards today"
+    : x.auto.checked ? `Send automatically to ${plural(now, "guest", "guests")}`
+      : now < n ? `Start with ${now} of ${n}` : `Start sending to ${plural(n, "guest", "guests")}`;
 }
 
 /** Opens "Number, message and login" at one of its controls. */
@@ -392,7 +414,7 @@ async function startSending() {
   const done = busy(x.start, "Opening WhatsApp…");
   x.error.hidden = true;
   try {
-    await api.post("/api/whatsapp/start", { rows: picked.map((i) => i.row), resend: picked.some((i) => i.status === "sent"), batch: Number(x.batch.value) });
+    await api.post("/api/whatsapp/start", { rows: picked.map((i) => i.row), resend: picked.some((i) => i.status === "sent"), batch: Number(x.batch.value), auto: x.auto.checked });
     view = null;
     renderSending(body(true), ++generation);
     emit("progress");
@@ -465,7 +487,8 @@ function renderSending(b, mine) {
     status.classList.toggle("is-your-turn", yourTurn);
     // direct way: the Send button is here; page way: it is in the WhatsApp window
     send.hidden = st.phase !== "confirm";
-    const say = st.phase === "confirm" ? "Check the name and number, then press Send."
+    const say = st.auto && !["login", "connecting", "starting"].includes(st.phase) ? "Sending automatically. Stop sending stops it at once."
+      : st.phase === "confirm" ? "Check the name and number, then press Send."
       : st.phase === "your_turn" ? "Check the name in the WhatsApp window, then press Send there."
         : st.phase === "login" ? "Look at the WhatsApp window: it may ask you to log in."
           : "Nothing to press for now.";

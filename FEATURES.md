@@ -164,6 +164,11 @@ Everything InviteKit can do today (version 0.2.0, November 2026). How to use eac
 - **You stay in charge**: for each guest InviteKit checks the number is on WhatsApp, shows their
   chat, and waits for you to press **Send to &lt;name&gt;** (Enter works). Skip or Stop at any time;
   a double click can never send to the next guest. Also from the command line (`invitekit send`).
+- **Sending automatically, if you choose it**: *Keep sending without me pressing Send* (off by default,
+  never remembered) presses Send for you, 10 to 20 seconds after WhatsApp confirms each card was sent.
+  A warning in red says the risk: WhatsApp may block the number. It stops at the first card that
+  cannot be sent, *Stop sending* stops it at once, and the log marks each card "sent automatically".
+  Command line: `invitekit send --auto`, after a warning and a question.
 - **Choose who gets their card**: the guests not sent yet are ticked; untick anyone to leave them
   for later, or tick a guest who was already sent to send their card again.
 - **The message** may be in any language and use any column (`Dear {Name}`, `नमस्ते {Name}`,
@@ -175,9 +180,9 @@ Everything InviteKit can do today (version 0.2.0, November 2026). How to use eac
   whole country code. A number with a digit too many or too few, two numbers in one cell, or one
   Excel shortened (`9.88E+09`) is refused, saying why. Guests with no number, a wrong number or no
   PDF yet are listed before sending starts.
-- **Calm batches**: choose how many cards to send now (10, 25 or 50, or everyone); InviteKit stops
-  after that many with "time for a break", waits a few seconds between cards, and shows how many
-  were sent today. Many cards in one go is what WhatsApp most often treats as spam.
+- **Calm batches**: choose how many cards to send now (10, 25, 50, 100 or 200); InviteKit stops after
+  that many with "time for a break", waits a few seconds between cards, and never sends more than
+  200 in one day. Many cards in one go is what WhatsApp most often treats as spam.
 - **Stop and continue later**: every result is written to `whatsapp-log.csv`; guests already sent
   are not offered again (unless you ask), also when rows moved.
 - **The right card, always**: InviteKit remembers what each PDF was made for, and holds back a

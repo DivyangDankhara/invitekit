@@ -41,8 +41,10 @@ item under *Next* has its own, where a 👍 counts as a vote.
 
 ## Decided
 
-- **A person sends every message.** InviteKit prepares each guest's chat; you check it and press
-  Send. Fully automatic sending is not planned: it is what WhatsApp treats as spam.
+- **A person sends every message, unless they choose otherwise.** InviteKit prepares each guest's
+  chat; you check it and press Send. Automatic sending is an option, off by default, with a warning
+  in red, 10 to 20 seconds between cards and 200 cards a day at most: it is what WhatsApp most often
+  treats as spam.
 - **Everything stays on your computer.** No account and no cloud; guest lists, numbers and cards are
   not uploaded anywhere.
 - **The licence.** InviteKit's own code is under the Apache License 2.0. It is built on PyMuPDF, which

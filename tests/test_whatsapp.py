@@ -14,7 +14,7 @@ from invitekit import build
 from invitekit.engine import load_table
 from invitekit.ui import create_app
 from invitekit.whatsapp import (
-    SendControl, SendState, WhatsAppWeb, append_log, normalize_phone, plan_sends, read_phone, read_log, run_sending, sent_today,
+    AUTO_DETAIL, AUTO_PAUSE, CALM_PAUSE, DAILY_MAX, SendControl, SendState, WhatsAppWeb, append_log, normalize_phone, plan_sends, read_phone, read_log, read_log_records, run_sending, sent_today,
     summarize,
 )
 
@@ -530,9 +530,11 @@ def test_api_sends_only_the_guests_chosen_and_again_only_when_asked(ws, tmp_path
     append_log(out, first["Asha"], "sent")
 
     started = []
+    runs = []
 
     def fake_run(items, out_dir, session, state, control, **kw):
         started.append(([i.name for i in items], kw["batch"]))
+        runs.append(kw)
         state.finished = True
 
     monkeypatch.setattr(server_module, "run_sending", fake_run)
@@ -559,12 +561,18 @@ def test_api_sends_only_the_guests_chosen_and_again_only_when_asked(ws, tmp_path
         r = c.post("/api/whatsapp/start", json={"rows": [rows["Asha"]["row"]]})
         assert r.status_code == 400
         r = c.post("/api/whatsapp/start", json={"rows": [rows["Asha"]["row"], rows["Chirag"]["row"]], "resend": True, "batch": 0})
-        assert r.json() == {"ok": True, "count": 2}
-        assert wait_for(1) == (["Asha", "Chirag"], 0)
+        assert r.json() == {"ok": True, "count": 2, "auto": False}
+        assert wait_for(1) == (["Asha", "Chirag"], 199)  # 0: as many as today allows (200 a day, 1 sent)
+        assert runs[-1]["auto"] is False and runs[-1]["pause"] == CALM_PAUSE
 
         # chosen guests who cannot be sent (no number) are left out
         r = c.post("/api/whatsapp/start", json={"rows": [rows["Bharat"]["row"], rows["Dipa"]["row"]], "batch": 10})
         assert r.json()["count"] == 1 and wait_for(2) == (["Bharat"], 10)
+
+        # sending automatically: chosen in the editor, with the longer pause after each card
+        r = c.post("/api/whatsapp/start", json={"rows": [rows["Bharat"]["row"]], "batch": 25, "auto": True})
+        assert r.json() == {"ok": True, "count": 1, "auto": True}
+        assert wait_for(3) == (["Bharat"], 25) and runs[-1]["auto"] is True and runs[-1]["pause"] == AUTO_PAUSE
 
 
 def test_a_corrected_card_is_offered_again_and_an_old_card_is_not_forgotten(ws):
@@ -631,3 +639,113 @@ def test_a_guest_logged_with_the_old_way_of_writing_the_number_still_counts_as_s
         encoding="utf-8")
     item = plan_sends(project, load_table(project))[0]
     assert item.phone == "971501234567" and item.status == "sent"
+
+
+def test_the_editor_offers_batches_up_to_the_daily_most_and_stops_there(ws, tmp_path, monkeypatch):
+    import invitekit.ui.server as server_module
+
+    project = wa_project(ws)
+    build(project)
+    out = project.resolve(project.output.folder)
+    items = {i.name: i for i in plan_sends(project, load_table(project))}
+    monkeypatch.setattr(server_module, "run_sending", lambda *a, **kw: None)
+    monkeypatch.setattr(server_module, "WhatsAppWeb", lambda **kw: None)
+    app = create_app(ws.root, token="t", allowed_hosts=("testserver",))
+    with TestClient(app) as c:
+        c.headers["X-Invitekit-Token"] = "t"
+        c.post("/api/open", json={"path": "project.yaml"})
+        plan = c.get("/api/whatsapp").json()
+        assert plan["batch_sizes"] == [10, 25, 50, 100, 200] and plan["daily_max"] == DAILY_MAX == 200
+        assert plan["room_today"] == 200 and plan["auto_pause"] == [10.0, 20.0]
+        for _ in range(DAILY_MAX):
+            append_log(out, items["Farhan"], "sent")
+        assert c.get("/api/whatsapp").json()["room_today"] == 0
+        r = c.post("/api/whatsapp/start", json={"rows": [items["Asha"].row], "batch": 10})
+        assert r.status_code == 400 and "200 cards were sent today" in r.json()["errors"][0]
+
+
+def test_automatic_sending_needs_no_press_and_waits_after_each_card(ws, tmp_path):
+    fake = FakeWhatsApp(mode="none")
+    try:
+        project = wa_project(ws)
+        build(project)
+        items = [i for i in plan_sends(project, load_table(project)) if i.status == "ready"]
+        session = WhatsAppWeb(web_url=fake.url, profile_dir=tmp_path / "profile", browser_path=_browser(),
+                              headless=True, wa_js=FAKE_WPP, wa_js_sha256=None)
+        state, control = SendState(), SendControl()
+        pauses = []
+
+        def watch():  # nobody presses anything; note each pause between cards
+            while not state.finished:
+                if state.phase == "pause" and (not pauses or pauses[-1] != state.counts["sent"]):
+                    pauses.append(state.counts["sent"])
+                    assert "Sending automatically" in state.message
+                time.sleep(0.05)
+
+        threading.Thread(target=watch, daemon=True).start()
+        run_sending(items, project.resolve("output"), session, state, control, pause=(0.4, 0.4), auto=True)
+        if state.error and "No browser could be opened" in state.error:
+            pytest.skip("no browser available for the stand-in WhatsApp test")
+        assert state.error is None, state.error
+        assert state.auto and {r["name"]: r["status"] for r in state.results} == {
+            "Asha": "sent", "Bharat": "sent", "Chirag": "not_on_whatsapp", "Farhan": "sent"}
+        assert {s["file"] for s in fake.sent} == {"Asha.pdf", "Bharat.pdf", "Farhan.pdf"}
+        assert pauses == [1, 2]  # after Asha and after Bharat; none after the last card
+        log = read_log_records(project.resolve("output"))
+        assert {r["name"]: r["detail"] for r in log if r["status"] == "sent"} == {
+            "Asha": AUTO_DETAIL, "Bharat": AUTO_DETAIL, "Farhan": AUTO_DETAIL}
+    finally:
+        fake.close()
+
+
+@pytest.mark.parametrize("mode", ["classic", "drop"])
+def test_automatic_sending_presses_send_on_the_page(ws, tmp_path, mode):
+    fake = FakeWhatsApp(gated=True, mode=mode)  # gated, and nobody allows: only InviteKit's press sends
+    try:
+        write_guests(ws, TWO_GUESTS)
+        project = ws.project("""
+            data: {file: guests.csv}
+            fields: [{text: "{Name}", box: [20, 40, 300, 30]}]
+            output: {filename: "{Name}.pdf"}
+            whatsapp: {message: "Hello {Name}"}
+        """)
+        build(project)
+        items = [i for i in plan_sends(project, load_table(project)) if i.status == "ready"]
+        session = WhatsAppWeb(web_url=fake.url, profile_dir=tmp_path / "profile", browser_path=_browser(),
+                              headless=True, wa_js=None)
+        state, control = SendState(), SendControl()
+        run_sending(items, project.resolve("output"), session, state, control, pause=(0.2, 0.2), auto=True)
+        if state.error and "No browser could be opened" in state.error:
+            pytest.skip("no browser available for the stand-in WhatsApp test")
+        assert state.error is None, state.error
+        assert [s["file"] for s in fake.sent] == ["Asha.pdf", "Bharat.pdf"]
+        assert fake.sent[1]["caption"].replace("\r", "") == "Hello Bharat"
+        assert [r["detail"] for r in state.results] == [AUTO_DETAIL, AUTO_DETAIL]
+    finally:
+        fake.close()
+
+
+def test_stop_ends_automatic_sending_during_the_pause(ws, tmp_path):
+    fake = FakeWhatsApp(mode="none")
+    try:
+        project = wa_project(ws)
+        build(project)
+        items = [i for i in plan_sends(project, load_table(project)) if i.status == "ready"]
+        session = WhatsAppWeb(web_url=fake.url, profile_dir=tmp_path / "profile", browser_path=_browser(),
+                              headless=True, wa_js=FAKE_WPP, wa_js_sha256=None)
+        state, control = SendState(), SendControl()
+
+        def stop_in_first_pause():
+            while not state.finished:
+                if state.phase == "pause":
+                    control.stop()
+                    return
+                time.sleep(0.05)
+
+        threading.Thread(target=stop_in_first_pause, daemon=True).start()
+        run_sending(items, project.resolve("output"), session, state, control, pause=(30, 30), auto=True)
+        if state.error and "No browser could be opened" in state.error:
+            pytest.skip("no browser available for the stand-in WhatsApp test")
+        assert [s["file"] for s in fake.sent] == ["Asha.pdf"] and state.counts["sent"] == 1
+    finally:
+        fake.close()
