@@ -227,15 +227,20 @@ def send(
     project_file: Path = typer.Argument(..., help="The project file."),
     rows: Optional[str] = typer.Option(None, help='Only these spreadsheet rows, e.g. "2-10" (default: everyone not sent yet).'),
     resend: bool = typer.Option(False, "--resend", help="Also send again to guests already marked as sent."),
-    batch: int = typer.Option(25, min=0, help="Stop after this many cards and continue later (0 = everyone in one go). "
-                              "Many cards at once is what WhatsApp most often treats as spam."),
+    batch: int = typer.Option(25, min=0, max=200, help="Stop after this many cards and continue later (0 = as many as "
+                              "today allows; 200 a day at most). Many cards at once is what WhatsApp most often treats as spam."),
+    auto: bool = typer.Option(False, "--auto", help="Press Send automatically, 10 to 20 seconds after each card is sent. "
+                              "Risky: WhatsApp may block your number."),
 ) -> None:
-    """Send each guest their PDF on WhatsApp Web. You press Send for every guest."""
+    """Send each guest their card on WhatsApp Web. You press Send for every guest (unless --auto)."""
     import threading
     import time
 
     from . import selection
-    from .whatsapp import CALM_PAUSE, SendControl, SendState, WhatsAppWeb, plan_sends, run_sending, sent_today
+    from .whatsapp import (
+        AUTO_PAUSE, CALM_PAUSE, DAILY_MAX, SendControl, SendState, WhatsAppWeb, plan_sends, room_today, run_sending,
+        sent_today,
+    )
 
     with _engine(project_file) as eng:
         project = eng.project
@@ -254,13 +259,23 @@ def send(
 
     out_dir = project.resolve(project.output.folder)
     today = sent_today(out_dir)
-    now = len(items) if not batch else min(batch, len(items))
+    room = room_today(out_dir)
+    if room <= 0:
+        _fail(f"{DAILY_MAX} cards were sent today, the most InviteKit sends in one day. Send the rest tomorrow.", code=1)
+    batch = min(batch or room, room)
+    now = min(batch, len(items))
+    if auto:
+        typer.secho("Automatic sending is risky: WhatsApp may block your number, for a while or for good. "
+                    "InviteKit will press Send for every guest, with nobody checking each chat.", fg=typer.colors.RED, bold=True)
+        if not typer.confirm("Send automatically?", default=False):
+            raise typer.Exit(1)
     typer.echo(f"Sending to {now} of {len(items)} {'guest' if len(items) == 1 else 'guests'} now{f' ({today} sent earlier today)' if today else ''}. "
-               "A WhatsApp window opens; you confirm each guest. Press Ctrl+C here to stop.")
+               + ("A WhatsApp window opens and each card goes by itself. " if auto else "A WhatsApp window opens; you confirm each guest. ")
+               + "Press Ctrl+C here to stop.")
     state, control = SendState(), SendControl()
     worker = threading.Thread(target=run_sending, daemon=True,
                               args=(items, out_dir, WhatsAppWeb(), state, control),
-                              kwargs={"batch": batch, "pause": CALM_PAUSE})
+                              kwargs={"batch": batch, "pause": AUTO_PAUSE if auto else CALM_PAUSE, "auto": auto})
     worker.start()
     shown = None
     try:

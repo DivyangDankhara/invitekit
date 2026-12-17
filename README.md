@@ -108,10 +108,12 @@ remembers who already has theirs.
 
 ## Careful by design
 
-- **Nothing is sent without you.** For every guest you see the chat and press Send yourself. *Skip
-  this guest* and *Stop sending* are always there.
-- **Calm sending.** 10, 25 or 50 cards at a time, a few seconds apart, and a note when it has been a
-  lot for one day: many cards in one go is what WhatsApp most often treats as spam.
+- **You press Send, unless you choose otherwise.** For every guest you see the chat and press Send
+  yourself. *Skip this guest* and *Stop sending* are always there. Sending automatically (InviteKit
+  presses Send, 10 to 20 seconds after each card goes) is an option that is off until you tick it,
+  with a warning in red: it is what WhatsApp most often blocks numbers for.
+- **Calm sending.** 10, 25, 50, 100 or 200 cards at a time, a few seconds apart, and never more than
+  200 in a day: many cards in one go is what WhatsApp most often treats as spam.
 - **Nobody gets the wrong card, or one twice.** A card that no longer matches the guest list is held
   back until it is made again. The send log remembers who got which card, so you can stop and carry
   on tomorrow.
@@ -122,8 +124,8 @@ remembers who already has theirs.
 
 > [!NOTE]
 > WhatsApp's terms do not allow software to operate WhatsApp Web. InviteKit keeps a person in charge
-> of every message and the pace of normal use, but WhatsApp may still restrict an account that sends
-> a lot. Use it to invite people who know you. [How the sending works](docs/GUIDE.md#how-the-sending-works).
+> of every message (unless you choose automatic sending) and the pace of normal use, but WhatsApp may
+> still restrict an account that sends a lot. Use it to invite people who know you. [How the sending works](docs/GUIDE.md#how-the-sending-works).
 
 ## Get started
 

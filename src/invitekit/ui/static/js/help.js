@@ -48,7 +48,7 @@ const HELP = {
     lead: "InviteKit opens WhatsApp Web on this computer and shows each guest's chat with their card. You press Send.",
     lines: [
       "The first time, the WhatsApp window shows a QR code. Scan it with WhatsApp on your phone: Settings, Linked devices.",
-      "For each guest, check the name in the chat and press Send. Nothing is sent without you.",
+      "For each guest, check the name in the chat and press Send. Nothing is sent without you, unless you tick automatic sending (risky: WhatsApp may block your number).",
       "Send a few at a time. Many cards in one go is what WhatsApp treats as spam.",
       "A guest who cannot be sent says why, with a link to the fix.",
       "Tick a guest who was already sent to send their card again.",

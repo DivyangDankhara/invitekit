@@ -264,18 +264,30 @@ says the same; the message goes with the first picture. To keep the pictures as 
 status, a story or another app, tick *Also save each card as a picture* under *File names and
 extras* on the Review & make page: they are saved in a `pictures` folder next to the PDFs.
 
+**Sending automatically** (risky). Under *Cards at a time*, *Keep sending without me pressing Send*
+lets InviteKit press Send for you: after WhatsApp confirms a card was sent, it waits 10 to 20 seconds
+(a different time each card) and sends the next, with nobody checking each chat. It is off unless you
+tick it, it is never remembered, and while it is ticked a warning in red says why: messages sent this
+way are what WhatsApp most often treats as spam, and your number can be blocked for a while or for
+good. Use it only for guests who know you and have saved your number, and watch the first few cards.
+It stops after the batch you chose, at the first card that cannot be sent, or when you press *Stop
+sending*; each card it sends is marked "sent automatically" in the log. On the command line:
+`invitekit send PROJECT --auto` (it shows the warning and asks first).
+
 ### Calm batches
 
 Many cards in one go, above all to people who have not saved your number, is what WhatsApp most
 often treats as spam. So InviteKit sends a few at a time:
 
-- **Cards at a time** on the Send page chooses how many cards this time: 10, 25 (the first time), 50
-  or *Everyone*. The choice is remembered on this computer. On the command line:
-  `invitekit send PROJECT --batch 25` (`--batch 0` for everyone).
+- **Cards at a time** on the Send page chooses how many cards this time: 10, 25 (the first time), 50,
+  100 or 200. The choice is remembered on this computer. On the command line:
+  `invitekit send PROJECT --batch 25` (`--batch 0` for as many as today allows).
+- **200 cards a day at most**, however they are sent. The Send page says how many more can go today;
+  after 200, the rest wait until tomorrow.
 - After that many cards, sending stops with "time for a break". Come back to the **Send** step later
   (an hour later, or the next day) and it carries on with the next guests; nobody gets a card twice.
 - Between two cards, InviteKit waits a few seconds (6 to 12, a little different each time), so the
-  pace stays that of a person.
+  pace stays that of a person; sending automatically, 10 to 20 seconds after each card is sent.
 - The Send page shows how many cards were sent today, and suggests waiting until tomorrow after a lot.
 
 ### How the sending works
@@ -312,7 +324,8 @@ last digits are lost).
 
 Good to know: WhatsApp's terms do not allow software to operate WhatsApp Web, and using its own
 functions this way is clearly automation to WhatsApp. InviteKit keeps a person in charge of every
-message and does not hide that the window is automated, which keeps the pace of normal use, but a risk
+message (unless you choose automatic sending, which raises the risk) and does not hide that the
+window is automated, which keeps the pace of normal use, but a risk
 remains that WhatsApp restricts the account; the choice to use this feature is yours. When WhatsApp
 changes, a newer WA-JS (or the page parts listed in `SELECTORS` in `src/invitekit/whatsapp.py`) fixes it.
 
@@ -373,7 +386,7 @@ puts in `Documents\InviteKit` the first time.
 | `invitekit preview PROJECT [--row N \| --longest] [--pages ...] [--boxes]` | PNG images of one row |
 | `invitekit check PROJECT [--rows 2-10]` | Report every problem; exit code 1 if there are errors |
 | `invitekit build PROJECT [--rows 2-10] [--out DIR]` | Write the PDFs |
-| `invitekit send PROJECT [--rows 2-10] [--resend] [--batch 25]` | Send each guest their PDF on WhatsApp Web; you press Send |
+| `invitekit send PROJECT [--rows 2-10] [--resend] [--batch 25] [--auto]` | Send each guest their card on WhatsApp Web; you press Send (or, with `--auto`, InviteKit does: risky) |
 | `invitekit template save PROJECT [-o FILE] [--name ...]` | Save the design (no guests) as an `.invitekit` template |
 | `invitekit template new FILE FOLDER` | Start a new invitation from a template, with an empty guest list |
 | `invitekit template info FILE` | A template's name and the guest-list columns it needs |
