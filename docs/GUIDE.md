@@ -466,6 +466,8 @@ Blank rows are skipped. Every value is used as text (`11`, not `11.0`; dates as 
 | `align` | `left` | `left`, `center`, `right`, `justify` |
 | `valign` | `top` | `top`, `middle`, `bottom` inside the box |
 | `line_height` | font default | Line spacing, e.g. `1.3` |
+| `bold`, `italic` | `false` | Bold or italic letters, from the font's bold or italic file (see Fonts) |
+| `underline`, `strikethrough` | `false` | A line under or through the text; one or the other |
 | `wrap` | `false` | `true` lets long text continue on the next line inside the box |
 | `rotate` | `0` | `0`, `90`, `180`, `270` |
 | `opacity` | `1` | `0`–`1` |
@@ -558,11 +560,25 @@ A font is looked up next to the project file first, then among the bundled fonts
 (`src/invitekit/fonts/`). Use one for a field (`font: heading`) or for every text (`defaults: {font:
 heading}`). A chosen font is used only for the letters it has: `check` warns when a guest's name has
 letters the font lacks (a Gujarati font and a Tamil name, say), and the built-in fonts draw those.
-Bold or italic text needs its own font file (add it as another font).
+**Bold, italic, underline and strikethrough.** In the Design step, the **B**, **I**, **U** and **S**
+buttons under a text box's colour turn each on or off for that box (in `project.yaml`: `bold: true`,
+`italic: true`, `underline: true`, `strikethrough: true`, also in `defaults` and `styles`).
+
+- **Underline and strikethrough** work with every font and script. One at a time: turning one on
+  turns the other off.
+- **Bold and italic** come from the font's own bold and italic files; letters are never made bold by
+  thickening them. The built-in fonts have bold and italic for Latin, Greek and Cyrillic letters;
+  names in other scripts stay regular with them. A chosen font is bold or italic when its files are
+  next to it, found by name: beside `MyFont-Regular.ttf` (or `MyFont.ttf`), InviteKit uses
+  `MyFont-Bold.ttf` (or `MyFont-SemiBold.ttf`), `MyFont-Italic.ttf` and `MyFont-BoldItalic.ttf`.
+  The bundled fonts all have a bold file, so Gujarati can be bold. When a box asks for bold or italic
+  and its font has no such file, `check` says so, and the box is printed in regular letters.
+- Saving a design as a template takes the font's bold and italic files along.
 
 Bundled fonts (all cover Gujarati and English): `NotoSansGujarati-Regular.ttf`,
 `HindVadodara-Regular.ttf`, `HindVadodara-Medium.ttf`, `HindVadodara-SemiBold.ttf` and
-`BalooBhai2-Variable.ttf` (a rounded display face).
+`BalooBhai2-Variable.ttf` (a rounded display face), each with a bold file
+(`NotoSansGujarati-Bold.ttf`, `HindVadodara-Bold.ttf`, `BalooBhai2-Bold.ttf`).
 
 ### `output`
 
@@ -685,7 +701,9 @@ monthly minutes). Run them before you push.
 - **The editor's own text** (buttons, messages, help) is in English for now; translations are welcome.
 - Templates whose pages are flat images (like the wedding card) cannot be searched for blank lines,
   so each field's position is set once with `grid` / `preview`.
-- Bold/italic need separate font files.
+- Bold and italic need the font's bold and italic files (the built-in fonts have them for Latin,
+  Greek and Cyrillic only); underline and strikethrough cannot be used together; capital letters only
+  and letter spacing are not available (type the text in capitals instead).
 
 ## Licences
 

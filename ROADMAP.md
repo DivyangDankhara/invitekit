@@ -16,6 +16,7 @@ item under *Next* has its own, where a 👍 counts as a vote.
 | Sending on WhatsApp | Each guest's card and message in WhatsApp Web, as a PDF or as a picture shown in the chat; you press Send for every guest; a few cards at a time, with pauses; a log of who has theirs |
 | RSVP with no server | A Google Form link with each guest's name filled in, as a QR code or in the message |
 | Saved designs | A design saved as one `.invitekit` file, to start the next invitation from or to share |
+| Bold, italic, underline, strikethrough | B / I / U / S for each text box; bold and italic from the font's own files |
 | Ready-made designs | Four designs for when there is no card from a designer: two weddings, a birthday, a celebration |
 | Windows app | InviteKit.exe in a zip on the Releases page; no Python needed; a notice when a new version is out |
 
@@ -36,7 +37,6 @@ item under *Next* has its own, where a 👍 counts as a vote.
 | **Video invitations** | Each guest's name over a template video, one small MP4 per guest for WhatsApp. |
 | **A Mac app** | Built the same way as the Windows one (today macOS works through Python). |
 | **A signed Windows app** | No more "Windows protected your PC" the first time; a code-signing certificate costs money every year. |
-| **Bold and italic** | From one choice in the editor (today each needs its own font file). |
 | **Vertical writing and colour emoji** | Traditional Mongolian and vertical Chinese or Japanese; emoji in colour. |
 
 ## Decided

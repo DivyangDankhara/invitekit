@@ -13,7 +13,8 @@ InviteKit uses third-party software under its own licences:
 - Playwright (Microsoft) and WA-JS (WPPConnect Team), under the Apache License 2.0; the WA-JS
   licence text is in src/invitekit/vendor/wa_js/.
 - The fonts in src/invitekit/fonts/ (Noto Sans Gujarati, Hind Vadodara, Baloo Bhai 2), under the
-  SIL Open Font License 1.1; the licence texts are next to them.
+  SIL Open Font License 1.1; the licence texts are next to them. NotoSansGujarati-Bold.ttf and
+  BalooBhai2-Bold.ttf are the bold weight of those fonts, made from their variable fonts with fontTools.
 - The fonts in the ready-made designs (src/invitekit/designs/*.invitekit, made from designs/fonts/):
   Cormorant Garamond, Great Vibes, Marcellus, Jost and Fraunces, under the SIL Open Font License 1.1;
   the licence texts are in src/invitekit/designs/ and designs/fonts/. Some are fixed weights made

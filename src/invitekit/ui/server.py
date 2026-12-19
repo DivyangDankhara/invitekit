@@ -32,7 +32,7 @@ from ..build import assemble_extras, build, card_state_rows, read_made
 from ..data import CSV_SUFFIXES, EXCEL_SUFFIXES, DataTable, Row
 from ..engine import UNIT_TO_PT, Engine, load_table
 from ..errors import DataError, InviteKitError, ProjectError
-from ..fonts import BUNDLED_FONTS_DIR, FONT_SUFFIXES, bundled_fonts, find_font_file
+from ..fonts import BUNDLED_FONTS_DIR, FONT_SUFFIXES, bundled_fonts, find_font_file, font_faces
 from ..models import Project
 from ..naming import safe_filename
 from ..progress import invitation_summary
@@ -225,7 +225,10 @@ class Workspace:
 
     # ------------------------------------------------------------------ state for the page
     def fonts_info(self) -> tuple[list[dict], list[dict]]:
-        bundled = [{"file": f, "name": _font_name(BUNDLED_FONTS_DIR / f), "url": f"/fonts/{f}"} for f in bundled_fonts()]
+        # a bundled font's bold or italic file is part of that font, not a font to choose on its own
+        faces = {p.name for f in bundled_fonts() for p in font_faces(BUNDLED_FONTS_DIR / f).values()}
+        bundled = [{"file": f, "name": _font_name(BUNDLED_FONTS_DIR / f), "url": f"/fonts/{f}"}
+                   for f in bundled_fonts() if f not in faces]
         project_fonts = []
         if self.project is not None:
             for key, spec in self.project.fonts.items():
@@ -233,7 +236,9 @@ class Workspace:
                     path = find_font_file(spec, self.project.root)
                     # bundled fonts are public files; the invitation's own come through the API (with the key)
                     url = f"/fonts/{path.name}" if path.parent == BUNDLED_FONTS_DIR else f"/api/font?key={key}"
-                    project_fonts.append({"key": key, "file": spec, "name": _font_name(path), "url": url})
+                    has = font_faces(path)  # its bold and italic files, if any
+                    project_fonts.append({"key": key, "file": spec, "name": _font_name(path), "url": url,
+                                          "bold": "bold" in has, "italic": "italic" in has})
                 except InviteKitError:
                     project_fonts.append({"key": key, "file": spec, "name": spec, "url": None, "missing": True})
         return bundled, project_fonts

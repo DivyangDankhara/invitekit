@@ -29,7 +29,7 @@ from . import __version__, placeholders
 from .build import card_columns
 from .data import Row
 from .errors import InviteKitError
-from .fonts import BUNDLED_FONTS_DIR, find_font_file
+from .fonts import BUNDLED_FONTS_DIR, find_font_file, font_faces
 from .models import ImageField, Project
 from .naming import safe_filename
 from .project import dump_project, load_project, project_from_dict, save_project
@@ -116,6 +116,9 @@ def save_template(project: Project, target: str | Path, *, name: str, descriptio
     for key, spec in project.fonts.items():
         path = find_font_file(spec, project.root)
         data["fonts"][key] = path.name if path.parent == BUNDLED_FONTS_DIR else take(path, "fonts")
+        if path.parent != BUNDLED_FONTS_DIR:
+            for face in font_faces(path).values():  # its bold and italic files go along, under their own names
+                take(face, "fonts")
 
     for f, fd in zip(project.fields, data["fields"]):
         if isinstance(f, ImageField):

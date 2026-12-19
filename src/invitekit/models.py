@@ -146,6 +146,14 @@ class TextStyle(_Model):
         None, gt=0, le=10, description="Line spacing as a multiple of the font size (e.g. 1.2)"
     )
     opacity: Optional[float] = Field(None, ge=0, le=1, description="0 = invisible, 1 = solid")
+    bold: Optional[bool] = Field(
+        None, description="Bold letters: the built-in fonts have them for Latin, Greek and Cyrillic; a chosen font "
+                          "needs its bold file next to it (MyFont-Bold.ttf beside MyFont-Regular.ttf)"
+    )
+    italic: Optional[bool] = Field(None, description="Italic letters, like bold: the font needs its italic file")
+    underline: Optional[bool] = Field(None, description="A line under the text (works with every font and script)")
+    strikethrough: Optional[bool] = Field(
+        None, description="A line through the text (works with every font and script; not together with underline)")
     rotate: Optional[Rotation] = Field(None, description="Rotate the text by 0, 90, 180 or 270 degrees")
     wrap: Optional[bool] = Field(
         None, description="Allow long text to continue on the next line inside the box"

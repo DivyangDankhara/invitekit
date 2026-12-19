@@ -400,6 +400,48 @@ function textWhat(f) {
     sample(() => selectedField()?.text || ""));
 }
 
+/** Bold, italic, underline and strikethrough: each on or off for the box. Underline and strikethrough
+ *  are one or the other (the text engine draws one line at a time). Bold and italic need a font that
+ *  has them, and the note under the buttons says when it does not. */
+function textStyles(f) {
+  const STYLES = [
+    ["bold", "B", "Bold", "wa-b"], ["italic", "I", "Italic", "wa-i"],
+    ["underline", "U", "Underline", "st-u"], ["strikethrough", "S", "Strikethrough", "wa-s"],
+  ];
+  const state = Object.fromEntries(STYLES.map(([k]) => [k, Boolean(resolved(f, k))]));
+  const hint = h("p", { class: "insp__note", hidden: true });
+  const showHint = () => {
+    const key = resolved(f, "font");
+    const pf = key ? S.st.fonts.find((x) => x.key === key) : null;
+    const lacks = [state.bold && pf && !pf.bold ? "bold" : "", state.italic && pf && !pf.italic ? "italic" : ""].filter(Boolean);
+    hint.textContent = lacks.length
+      ? `${pf.name} has no ${lacks.join(" or ")} letters, so this box stays regular. Choose a font that has them, or put its ${lacks.join(" and ")} file next to it (e.g. …-Bold.ttf).`
+      : (state.bold || state.italic) && !key
+        ? "The built-in fonts are bold and italic for Latin, Greek and Cyrillic letters. Names in other scripts stay regular unless you choose a font with a bold file."
+        : "";
+    hint.hidden = !hint.textContent;
+  };
+  const group = h("div", { class: "wabar", role: "group", "aria-label": "Text style" });
+  const buttons = {};
+  for (const [key, face, name, cls] of STYLES) {
+    buttons[key] = h("button", {
+      type: "button", class: `wabar__btn ${cls}`, text: face, title: name, "aria-label": name, "aria-pressed": String(state[key]),
+      onclick: () => {
+        state[key] = !state[key];
+        const patch = { [key]: state[key] || null };
+        const other = key === "underline" ? "strikethrough" : key === "strikethrough" ? "underline" : null;
+        if (other && state[key] && state[other]) { state[other] = false; patch[other] = null; }
+        for (const [k] of STYLES) buttons[k].setAttribute("aria-pressed", String(state[k]));
+        update(patch);
+        showHint();
+      },
+    });
+    group.append(buttons[key]);
+  }
+  showHint();
+  return h("div", { class: "field" }, group, hint);
+}
+
 function textLook(f) {
   const d = S.project.defaults || {};
   const font = fontSelect(f.font, fontLabel(d.font), (key) => {
@@ -409,6 +451,7 @@ function textLook(f) {
     labeled("Font", font),
     labeled("Size", stepper(f.size, { placeholder: resolved({ style: f.style }, "size"), unit: "pt", min: 1, max: 400, presets: SIZES, label: "Size in points", onValue: (v) => update({ size: v }) })),
     labeled("Colour", colourPicker(f.color, (v) => update({ color: v }), { label: "Colour", fallback: resolved({ style: f.style }, "color"), cardColours })),
+    labeled("Style", textStyles(f)),
     h("div", { class: "grid2" },
       labeled("Across", seg([
         { value: "left", icon: "alignLeft", title: "Left" }, { value: "center", icon: "alignCenter", title: "Centre" },
