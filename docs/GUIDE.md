@@ -567,8 +567,9 @@ buttons under a text box's colour turn each on or off for that box (in `project.
 - **Underline and strikethrough** work with every font and script. One at a time: turning one on
   turns the other off.
 - **Bold and italic** come from the font's own bold and italic files; letters are never made bold by
-  thickening them. The built-in fonts have bold and italic for Latin, Greek and Cyrillic letters;
-  names in other scripts stay regular with them. A chosen font is bold or italic when its files are
+  thickening them. The built-in fonts have bold and italic for Latin, Greek and Cyrillic letters,
+  and bold for Gujarati (InviteKit brings the bold of the built-in Gujarati font, Noto Serif
+  Gujarati); names in other scripts stay regular with them. A chosen font is bold or italic when its files are
   next to it, found by name: beside `MyFont-Regular.ttf` (or `MyFont.ttf`), InviteKit uses
   `MyFont-Bold.ttf` (or `MyFont-SemiBold.ttf`), `MyFont-Italic.ttf` and `MyFont-BoldItalic.ttf`.
   The bundled fonts all have a bold file, so Gujarati can be bold. When a box asks for bold or italic
@@ -702,7 +703,7 @@ monthly minutes). Run them before you push.
 - Templates whose pages are flat images (like the wedding card) cannot be searched for blank lines,
   so each field's position is set once with `grid` / `preview`.
 - Bold and italic need the font's bold and italic files (the built-in fonts have them for Latin,
-  Greek and Cyrillic only); underline and strikethrough cannot be used together; capital letters only
+  Greek and Cyrillic, and bold for Gujarati); underline and strikethrough cannot be used together; capital letters only
   and letter spacing are not available (type the text in capitals instead).
 
 ## Licences

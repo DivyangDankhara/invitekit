@@ -417,7 +417,7 @@ function textStyles(f) {
     hint.textContent = lacks.length
       ? `${pf.name} has no ${lacks.join(" or ")} letters, so this box stays regular. Choose a font that has them, or put its ${lacks.join(" and ")} file next to it (e.g. …-Bold.ttf).`
       : (state.bold || state.italic) && !key
-        ? "The built-in fonts are bold and italic for Latin, Greek and Cyrillic letters. Names in other scripts stay regular unless you choose a font with a bold file."
+        ? "The built-in fonts are bold and italic for Latin, Greek and Cyrillic letters, and bold for Gujarati. Names in other scripts stay regular unless you choose a font with a bold file."
         : "";
     hint.hidden = !hint.textContent;
   };

@@ -89,3 +89,26 @@ def test_a_saved_design_takes_the_fonts_bold_file_along(ws, tmp_path):
     from invitekit import load_project
     with Engine(load_project(made)) as eng:
         assert not [p for p in eng.static_problems() if "bold" in p.message]
+
+
+def test_gujarati_is_bold_with_the_built_in_fonts(ws):
+    """The built-in fonts have Gujarati only in regular: a bold box prints it in the bundled bold of
+    the same design (Noto Serif Gujarati), Latin letters in the built-in bold."""
+    (ws.root / "guests.csv").write_text("Name\nશ્રી રમેશભાઈ પટેલ\nAsha & Ravi શાહ\n", encoding="utf-8")
+    eng = ws.engine("""
+        data: {file: guests.csv}
+        fonts: {gu: NotoSansGujarati-Regular.ttf}
+        fields:
+          - {id: regular, text: "{Name}", box: [10, 10, 380, 40], size: 24}
+          - {id: bold, text: "{Name}", box: [10, 55, 380, 40], size: 24, bold: true}
+          - {id: own, text: "{Name}", box: [10, 100, 380, 40], size: 24, font: gu, bold: true}
+    """)
+    with eng:
+        assert eng.check().problems == []
+        for n, row in eng.rows():
+            doc, _ = eng.render(row, n)
+            fonts = fonts_of(doc[0])
+            assert {"Noto Serif Gujarati Regular", "Noto Serif Gujarati Bold", "Noto Sans Gujarati Bold"} <= fonts
+        assert "ikbold" not in eng._html("શાહ", eng.style_of("regular"))  # only bold boxes change
+        # a font that has Gujarati keeps its own letters (its own bold file)
+        assert eng.fonts.bold_scripts("શાહ", "gu") == "શાહ" and "ikbold" in eng.fonts.bold_scripts("શાહ", None)
