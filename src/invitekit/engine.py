@@ -48,7 +48,7 @@ BUILTIN_STYLE = TextStyle(
     rotate=0,
     wrap=False,
     if_too_long="error",
-    if_empty="error",
+    if_empty="skip",  # a blank value leaves that box off the guest's card; nothing is printed for it
 )
 DEFAULT_MIN_SCALE = 0.5  # 'shrink' without min_size may go down to half the size
 _VALIGN_SHARE = {"top": 0.0, "middle": 0.5, "bottom": 1.0}

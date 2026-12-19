@@ -278,3 +278,17 @@ export function fieldLabel(f) {
   if (f.type === "qr") return f.data || "QR code";
   return f.id;
 }
+
+/** A WhatsApp message as WhatsApp shows it: *bold*, _italic_, ~strikethrough~, ```monospace```,
+ *  `code` and "> " quotes. Returns safe HTML (the text is escaped first). */
+export function whatsappHtml(text) {
+  let s = String(text || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  s = s.replace(/```([\s\S]+?)```/g, "<code>$1</code>");
+  s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  // a mark counts only right against the words, and not inside a word (as in WhatsApp)
+  s = s.replace(/(^|[^\w*])\*(?=\S)([^\n*]*?\S)\*(?![\w*])/gm, "$1<b>$2</b>");
+  s = s.replace(/(^|[^\w_])_(?=\S)([^\n_]*?\S)_(?![\w_])/gm, "$1<i>$2</i>");
+  s = s.replace(/(^|[^\w~])~(?=\S)([^\n~]*?\S)~(?![\w~])/gm, "$1<s>$2</s>");
+  s = s.replace(/^&gt; (.*)$/gm, '<span class="wa-quote">$1</span>');
+  return s;
+}
