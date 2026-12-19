@@ -8,7 +8,7 @@ import { whatsappSettings } from "./inspector.js";
 import { actionBar, setBar } from "./frame.js";
 import { goStep } from "./router.js";
 import { S, emit, flushSync, on, saveNow } from "./store.js";
-import { busy, debounce, h, icon, plural, scrollCue, sentence as cap, shortTime } from "./util.js";
+import { busy, debounce, h, icon, plural, scrollCue, sentence as cap, shortTime, whatsappHtml } from "./util.js";
 
 const $ = (id) => document.getElementById(id);
 const SEND_LABELS = { sent: "sent", skipped: "skipped", not_on_whatsapp: "not on WhatsApp", failed: "could not attach the card" };
@@ -374,7 +374,7 @@ function drawSide() {
     x.sample.replaceChildren(
       h("div", {}, h("span", { class: "muted", text: `For ${first.name}, ${first.phone_pretty}: ` }), h("b", { text: first.file || "" }),
         first.send_as === "picture" ? h("span", { class: "muted", text: ", as a picture" }) : null),
-      first.message ? h("div", { text: first.message }) : h("div", {}, "No message, only the card. ",
+      first.message ? h("div", { class: "wa-text", html: whatsappHtml(first.message) }) : h("div", {}, "No message, only the card. ",
         h("button", { type: "button", class: "linkbtn", text: "Add a message", onclick: () => openSettings("textarea") })));
   }
   const today = plan.sent_today;

@@ -222,6 +222,48 @@ def test_xlsx_keeps_formatting_formulas_and_other_sheets(ws):
     assert s.max_row == 5 and wb["Notes"]["A1"].value == "keep me"
 
 
+def test_a_column_already_in_a_csv_file_can_be_removed(ws):
+    project = _project(ws)
+
+    def change(rows, columns):
+        rows[0].values["City"] = "Vadodara"  # an edit in a column that stays
+        return rows, [c for c in columns if c != "City"]
+
+    table = _edit(project, change)
+    assert table.columns == ["Name", "Family"]
+    assert [(r.values["Name"], r.values["Family"]) for r in table.rows][0] == ("Asha", "yes")
+    assert "Surat" not in (ws.root / "guests.csv").read_text(encoding="utf-8-sig")
+    assert "City" in (ws.root / "guests.csv.bak").read_text(encoding="utf-8-sig")  # the copy from before keeps it
+
+
+def test_a_column_already_in_an_excel_file_can_be_removed_while_another_is_added(ws):
+    wb = openpyxl.Workbook()
+    sheet = wb.active
+    sheet.title = "List"
+    sheet.append(["Name", "Phone", "Seats", "Note"])
+    sheet.append(["Asha", 9876543210, 2, "veg"])
+    sheet.append(["Bharat", "+44 7700 900123", 3, ""])
+    wb.create_sheet("Notes")["A1"] = "keep me"
+    wb.save(ws.root / "guests.xlsx")
+    project = _project(ws, "data: {file: guests.xlsx, sheet: List}")
+
+    def change(rows, columns):
+        rows[1].values["Note"] = "late"
+        for r in rows:
+            r.values["Side"] = "Bride"
+        rows.append(GuestRow(None, {"Name": "Dipa", "Phone": "99999 11111", "Seats": "1", "Note": "", "Side": "Groom"}))
+        return rows, ["Name", "Seats", "Note", "Side"]  # Phone removed, Side added
+
+    table = _edit(project, change)
+    assert table.columns == ["Name", "Seats", "Note", "Side"]
+    s = openpyxl.load_workbook(ws.root / "guests.xlsx")["List"]
+    assert [c.value for c in s[1]] == ["Name", "Seats", "Note", "Side"]
+    assert [c.value for c in s[2]] == ["Asha", 2, "veg", "Bride"]
+    assert [c.value for c in s[3]] == ["Bharat", 3, "late", "Bride"]
+    assert [c.value for c in s[4]] == ["Dipa", "1", None, "Groom"]
+    assert openpyxl.load_workbook(ws.root / "guests.xlsx")["Notes"]["A1"].value == "keep me"
+
+
 def test_refuses_when_the_file_changed_meanwhile(ws):
     project = _project(ws)
     g = load_guests(project)

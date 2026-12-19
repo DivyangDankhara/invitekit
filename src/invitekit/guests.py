@@ -437,8 +437,9 @@ def _check_columns(columns: list[str], existing: list[str]) -> list[str]:
         out.append(c)
     if not out:
         raise GuestListError("The guest list needs at least one column.")
-    if out[:len(existing)] != existing:
-        raise GuestListError("Columns already in the file cannot be renamed, moved or removed here. "
+    kept = [c for c in existing if c in out]  # a column already in the file may be removed, not moved
+    if out[:len(kept)] != kept:
+        raise GuestListError("Columns already in the file cannot be renamed or moved here. "
                              "Do that in Excel, then reopen the guest list.")
     return out
 
@@ -467,8 +468,10 @@ def _atomic_save(path: Path, write: Callable[[Path], None]) -> None:
 @dataclass
 class _Plan:
     header_row: int
-    columns: list[str]
+    columns: list[str]  # the columns when saved
     new_columns: list[str]
+    layout: list[str]  # the file's columns while writing: those already there, then the new ones
+    removed: list[str]  # columns already in the file that are taken out
     edits: list[tuple[int, dict[str, str]]]
     deleted: list[int]
     added: list[GuestRow]
@@ -514,7 +517,9 @@ def write_guests(project: Project, columns: list[str], rows: list[GuestRow], ver
         changes = {c: v for c, v in g.values.items() if v != old.get(c, "")}
         if changes:
             edits.append((g.number, changes))
-    plan = _Plan(header_row=d.header_row, columns=columns, new_columns=columns[len(before.columns):],
+    new_columns = [c for c in columns if c not in before.columns]
+    plan = _Plan(header_row=d.header_row, columns=columns, new_columns=new_columns,
+                 layout=before.columns + new_columns, removed=[c for c in before.columns if c not in columns],
                  edits=edits, deleted=sorted(set(known) - kept), added=[g for g in guests if g.number is None])
     if backup:
         shutil.copyfile(path, path.with_name(path.name + ".bak"))
@@ -562,7 +567,7 @@ def _save_xlsx(path: Path, sheet: int | str, plan: _Plan) -> int:
         raise GuestListError(f"{path.name}: could not open the workbook ({e})") from None
     try:
         ws = pick_sheet(wb, sheet, path.name)
-        col = {c: i for i, c in enumerate(plan.columns, start=1)}
+        col = {c: i for i, c in enumerate(plan.layout, start=1)}
         for c in plan.new_columns:
             ws.cell(plan.header_row, col[c]).value = c
         for number, changes in plan.edits:
@@ -579,6 +584,8 @@ def _save_xlsx(path: Path, sheet: int | str, plan: _Plan) -> int:
             for c, v in g.values.items():
                 if v:
                     ws.cell(last + offset, col[c]).value = v
+        for c in sorted(plan.removed, key=col.get, reverse=True):  # the column goes, the ones after it move left
+            ws.delete_cols(col[c])
         _atomic_save(path, lambda tmp: wb.save(tmp))
         return last + 1
     finally:
@@ -596,17 +603,21 @@ def _save_csv(path: Path, encoding: str, delimiter: str, plan: _Plan) -> int:
             line.extend([""] * (idx + 1 - len(line)))
         line[idx] = value
 
-    for i, c in enumerate(plan.new_columns, start=len(plan.columns) - len(plan.new_columns)):
-        put(plan.header_row, i, c)
+    for c in plan.new_columns:
+        put(plan.header_row, plan.layout.index(c), c)
     for number, changes in plan.edits:
         for c, v in changes.items():
-            put(number, plan.columns.index(c), v)
+            put(number, plan.layout.index(c), v)
     for number in reversed(plan.deleted):
         del raw[number - 1]
     while len(raw) > plan.header_row and not any(cell.strip() for cell in raw[-1]):
         raw.pop()
     first_added = len(raw) + 1
-    raw.extend([g.values.get(c, "") for c in plan.columns] for g in plan.added)
+    raw.extend([g.values.get(c, "") for c in plan.layout] for g in plan.added)
+    for idx in sorted((plan.layout.index(c) for c in plan.removed), reverse=True):
+        for line in raw:
+            if idx < len(line):
+                del line[idx]
 
     buf = io.StringIO()
     csv.writer(buf, delimiter=delimiter).writerows(raw)

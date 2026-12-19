@@ -35,11 +35,11 @@ def test_build_per_row_combined_zip_and_unique_names(ws):
 def test_rows_with_errors_are_skipped_others_written(ws):
     project = ws.project("""
         data: {file: guests.csv}
-        fields: [{text: "{Name} of {City}", box: [10, 40, 300, 20]}]
+        fields: [{text: "{Name} of {City}", box: [10, 40, 300, 20], if_empty: error}]
         output: {filename: "{_n}-{Name}.pdf"}
     """)
     result = build(project, out_dir=ws.root / "out")
-    assert result.failed_rows == [3]  # Bharat has no City
+    assert result.failed_rows == [3]  # Bharat has no City, and this box says a blank is a problem
     assert [f.name for f in result.files] == ["1-Asha.pdf", "3-મનોજભાઇ રોયલ.pdf"]
     assert not result.ok
 

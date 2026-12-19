@@ -41,7 +41,8 @@ Everything InviteKit can do today (version 0.2.0, November 2026). How to use eac
   Reusable named styles and project-wide defaults.
 - **Long names handled.** Text that does not fit can shrink down to a smallest size you choose,
   or be reported so you can fix it. *Longest name* jumps to the guest most likely to overflow.
-- **Blank cells handled.** Per field: stop that guest, leave the field out, or print anyway.
+- **Blank cells handled.** A box whose guest value is blank is left off that guest's card, and nothing
+  is printed for it (the default); per box you can instead make it a problem to fix, or print the rest.
 - **Only some guests get a field.** Rules such as "Side is Bride", "Family is filled in",
   "City contains Dubai", combined with all / any / not. The same rules can choose which rows
   get a card at all.
@@ -119,6 +120,9 @@ Everything InviteKit can do today (version 0.2.0, November 2026). How to use eac
   file's other columns brought along if you like and a preview first.
 - **Add columns**: Phone, or any column you name, in any language; for Gujarati invitations also
   Gujarati Name, Title (suggests શ્રી, શ્રીમતી, ભાઈ, બેન, કુ., ડૉ.) and a સહપરિવાર tick box.
+- **Remove columns** with the × in a column's heading, also one already in your Excel or CSV file
+  (it is taken out of the file; the backup copy keeps it). A warning first says if the card, the
+  file names or the WhatsApp settings use that column.
 - **Fast typing**: Enter moves down a column like a spreadsheet; Enter on the last guest adds one.
   Search, "only guests to check", remove with Undo.
 - **Warnings while you type**: a guest with no name, the same number twice (also when written
@@ -173,7 +177,9 @@ Everything InviteKit can do today (version 0.2.0, November 2026). How to use eac
   for later, or tick a guest who was already sent to send their card again.
 - **The message** may be in any language and use any column (`Dear {Name}`, `नमस्ते {Name}`,
   `عزيزتي {Name}`, `જય શ્રી કૃષ્ણ {Name}`) and several lines; a preview shows
-  it for the first chosen guest before anything starts.
+  it for the first chosen guest before anything starts. **Bold**, *italic*, ~~strikethrough~~ and
+  `monospace` with buttons above the message (WhatsApp's own `*…*`, `_…_`, `~…~`, ```` ```…``` ````
+  marks), shown styled in the preview.
 - **Numbers tidied**: spaces, dashes and brackets ignored, a leading 0 dropped, digits from any
   keyboard read as digits; numbers from any country keep their code (`+971…`, `+44…`), and numbers
   written without one get the default (91 unless you choose another). Each number is shown with its

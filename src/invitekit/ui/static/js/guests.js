@@ -258,12 +258,11 @@ function renderTable() {
     h("th", { class: "gl__pos", scope: "col", text: "#" }),
     ...G.columns.flatMap((c, ci) => {
       const kind = G.ticks.has(c) ? "tick" : c === G.phoneColumn ? "WhatsApp" : null;
-      const removable = !G.baseColumns.includes(c);
       const th = h("th", { scope: "col" },
         h("span", { class: "gl__colname", text: c }),
         kind ? h("span", { class: "gl__kind", text: kind }) : null,
-        removable ? h("button", {
-          type: "button", class: "gl__x", html: icon("close"), title: `Remove the new column ${c}`, "aria-label": `Remove the new column ${c}`,
+        G.columns.length > 1 ? h("button", {
+          type: "button", class: "gl__x", html: icon("close"), title: `Remove the column ${c}`, "aria-label": `Remove the column ${c}`,
           onclick: () => removeColumn(c),
         }) : null);
       return ci === 0 ? [th, warnHead] : [th];
@@ -426,9 +425,31 @@ function addColumn(name, kind) {
   return true;
 }
 
+/** Where the card or the WhatsApp settings use a column, in words: "the box ‘{City}’", "the message". */
+function usesOf(name) {
+  const p = S.project || {};
+  const tag = new RegExp(`\\{\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*(\\|[^}]*)?\\}`);
+  const out = [];
+  for (const f of p.fields || []) {
+    const text = f.text ?? f.source ?? f.data ?? "";
+    if (tag.test(text) || (f.show_if && f.show_if.column === name)) out.push(`the box ‘${(f.text || f.id || "").slice(0, 40)}’`);
+  }
+  if (p.output && tag.test(p.output.filename || "")) out.push("the card file names");
+  if (p.whatsapp && tag.test(p.whatsapp.phone || "")) out.push("the WhatsApp numbers");
+  if (p.whatsapp && tag.test(p.whatsapp.message || "")) out.push("the WhatsApp message");
+  return out;
+}
+
 async function removeColumn(name) {
   const used = G.rows.some((r) => (r.values[name] || "").trim());
-  if (used && !(await ask({ title: `Remove the column ${name}?`, body: "What is written in it for every guest is removed too.", action: "Remove column" }))) return;
+  const saved = G.file && G.baseColumns.includes(name);
+  const uses = usesOf(name);
+  const body = [
+    used ? "What is written in it for every guest is removed too." : "",
+    saved ? `It is also taken out of ${G.file}. The copy InviteKit kept when you opened the list (.bak) still has it.` : "",
+    uses.length ? `It is used by ${uses.join(", ")}: change ${uses.length === 1 ? "that" : "those"} too, or the cards will show a problem.` : "",
+  ].filter(Boolean).join(" ");
+  if ((used || saved || uses.length) && !(await ask({ title: `Remove the column ${name}?`, body, action: "Remove column" }))) return;
   G.columns = G.columns.filter((c) => c !== name);
   G.ticks.delete(name);
   for (const r of G.rows) delete r.values[name];
@@ -747,7 +768,8 @@ const scheduleSave = debounce(() => { saveNow(); }, 1000);
 function columnsToWrite() {
   if (!G.file) return [...G.columns]; // a new list: every column it was started with
   const used = (c) => G.rows.some((r) => (r.values[c] || "").trim());
-  return [...G.baseColumns, ...G.columns.filter((c) => !G.baseColumns.includes(c) && used(c))];
+  // those already in the file (less any removed here), then new ones once something is in them
+  return [...G.baseColumns.filter((c) => G.columns.includes(c)), ...G.columns.filter((c) => !G.baseColumns.includes(c) && used(c))];
 }
 
 async function saveNow() {
@@ -806,11 +828,5 @@ async function saveNow() {
   await saving;
 }
 
-/** After a save, columns that are now in the file can no longer be removed here. */
-function refreshHeads() {
-  if (!G.tbody) return;
-  G.tbody.closest("table").querySelectorAll("thead .gl__x").forEach((x) => {
-    const name = x.closest("th").querySelector(".gl__colname").textContent;
-    if (G.baseColumns.includes(name)) x.remove();
-  });
-}
+/** After a save: nothing in the column headings changes (every column can still be removed). */
+function refreshHeads() {}

@@ -76,6 +76,7 @@ def test_edit_preview_and_validation(client):
 def test_overlay_reports_this_guests_problems(client):
     project = opened(client)["project"]
     project["fields"][0]["text"] = "{Name} lives in {City}"
+    project["fields"][0]["if_empty"] = "error"  # "Show it as a problem" (by default a blank leaves the box off)
     client.put("/api/project", json={"project": project})
     res = client.post("/api/overlay", json={"page": 0, "row": 3, "dpi": 30}).json()  # Bharat: City blank
     assert res["problems"][0]["field"] == "name" and "blank" in res["problems"][0]["message"]
@@ -311,7 +312,9 @@ def test_a_new_invitation_measures_in_mm_and_names_cards_after_the_guest(client,
 
 def test_a_blank_value_problem_names_the_column_to_fill_in(client, ws):
     (ws.root / "guests.csv").write_text("Name,City\nAsha,Surat\n,Rajkot\n", encoding="utf-8")
-    opened(client)
+    project = opened(client)["project"]
+    project["fields"][0]["if_empty"] = "error"  # "Show it as a problem"
+    client.put("/api/project", json={"project": project})
     problems = client.post("/api/check").json()["problems"]
     blank = [p for p in problems if p["column"] == "Name"]
     assert blank and all(p["row"] == 3 and p["level"] == "error" for p in blank)

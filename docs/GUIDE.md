@@ -134,7 +134,8 @@ has its own address, so the browser's Back and Forward buttons and refreshing th
    to overflow. The zoom value offers *Fit the page* and 50–200%. *Add* text, a picture, a QR code or a
    cover box, then drag on the card to place it; drag to move, pull the handles to resize, arrow keys
    to nudge (Shift for bigger steps). The settings on the right: what to print with the guest-list
-   columns, font, size, colour, alignment, what to do when text is too long or a value is blank,
+   columns, font, size, colour, alignment, what to do when text is too long or a value is blank
+   (by default, a box whose guest value is blank is left off that guest's card, with nothing printed),
    which guests get the field, exact position; with nothing selected, the settings for every card.
    Undo/redo with Ctrl+Z / Ctrl+Shift+Z.
 3. **Review & make**: every problem for every guest (click one to see that guest's card in the
@@ -190,8 +191,10 @@ Saving changes only what you changed: other cells keep their formatting and form
 are left alone, and the first change keeps the old file as `guests.xlsx.bak` (or `.csv.bak`). If the
 file was changed in Excel while the guest list was open, InviteKit says so instead of overwriting it;
 if it is open in Excel, InviteKit says so and saves once you type again after closing it. A new
-column is written once something is in it (until then its × removes it); columns that are already
-in the file are renamed or removed in Excel, not here.
+column is written once something is in it. Any column can be removed with the × in its heading,
+also one that is already in the file: it is taken out of the file with everything in it (the
+`.bak` copy from when you opened the list still has it), and InviteKit says first if the card, the
+file names or the WhatsApp settings use it. Columns are renamed or moved in Excel, not here.
 
 After changing the list, make the invitations again. InviteKit remembers what each PDF was made for:
 "Send on WhatsApp" holds back a guest whose card no longer matches the list (a corrected name, or a
@@ -255,7 +258,15 @@ come back to the Send page to see it.
 2. For each guest, InviteKit checks the number is on WhatsApp and shows their chat in that window.
 3. **You** check the name and press **Send to <name>** in InviteKit (Enter works too). Their card is
    sent with your message, and InviteKit moves to the next guest. *Skip this guest* and *Stop sending*
-   are always available. Nothing is ever sent without that press.
+   are always available. Nothing is ever sent without that press (unless you choose automatic
+   sending, below).
+
+**Bold, italic and more in the message.** WhatsApp styles text written between its marks: `*bold*`,
+`_italic_`, `~strikethrough~` and ```` ```monospace``` ````. Choose words in the message and press
+**B**, **I**, **S** or **</>** above it to put the marks around them (each line on its own, as
+WhatsApp needs); with nothing chosen, the marks go in with the cursor between them. You can also type
+the marks yourself, and a line starting with `> ` is shown as a quote. The preview under the message
+shows it as WhatsApp will.
 
 **PDF or picture.** Under *Send the card as*, choose **The PDF** (a file the guest opens: best for
 printing, and for links in the card) or **A picture** (shown right in the chat, nothing to open).
@@ -460,7 +471,7 @@ Blank rows are skipped. Every value is used as text (`11`, not `11.0`; dates as 
 | `opacity` | `1` | `0`–`1` |
 | `if_too_long` | `error` | `error`: report it and skip that row · `shrink`: make the text smaller until it fits |
 | `min_size` | half of `size` | Smallest size `shrink` may use |
-| `if_empty` | `error` | When a column used in the text is blank: `error` (skip the row), `skip` (leave the field out), `keep` (print anyway) |
+| `if_empty` | `skip` | When a column used in the text is blank: `skip` (leave the field out of that guest's card: nothing is printed for it), `error` (that guest's card is not made until it is filled in), `keep` (print the rest anyway) |
 
 A line break inside an Excel cell (Alt+Enter) or `\n` in the text starts a new line.
 
@@ -474,7 +485,7 @@ A line break inside an Excel cell (Alt+Enter) or `\n` in the text starts a new l
 | `source` | *required* | PNG/JPG path; may use placeholders, e.g. `photos/{Photo}` |
 | `fit` | `contain` | `contain` keeps proportions inside the box; `stretch` fills it |
 | `rotate` | `0` | `0`, `90`, `180`, `270` |
-| `if_empty` | `error` | As for text |
+| `if_empty` | `skip` | As for text |
 
 ### `type: qr`
 

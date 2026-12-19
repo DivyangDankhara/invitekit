@@ -563,6 +563,23 @@ input[type="range"] { accent-color: var(--action); width: 100%; min-height: var(
 .send__dot--skipped { background: var(--amber); }
 .send__dot--not_on_whatsapp, .send__dot--failed { background: var(--blocked); }
 .sample--message { white-space: pre-wrap; }
+/* the WhatsApp message: its style buttons, and the preview as WhatsApp shows it */
+.wamsg { display: grid; gap: var(--sp-6); }
+.wabar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-6); }
+.wabar__btn {
+  min-width: var(--ctl-s); height: var(--ctl-s); padding: 0 var(--sp-8); border: 1px solid var(--hair-strong);
+  border-radius: var(--r-ctl); background: var(--white); color: var(--ink); font-size: var(--t-s); line-height: 1;
+}
+@media (hover: hover) { .wabar__btn:hover { background: var(--paper-2); } }
+.wabar__btn.wa-b { font-weight: 700; }
+.wabar__btn.wa-i { font-style: italic; }
+.wabar__btn.wa-s { text-decoration: line-through; }
+.wabar__btn.wa-m, .wa-text code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.wabar__hint { font-size: var(--t-xs); color: var(--ink-2); }
+.wa-text { white-space: pre-wrap; }
+.wa-text b { font-weight: 700; }
+.wa-text code { padding: 0 var(--sp-2); border-radius: var(--r-xs); background: var(--paper-2); }
+.wa-quote { display: inline-block; padding-left: var(--sp-8); border-left: 3px solid var(--hair-strong); color: var(--ink-2); }
 .send__batchrow { display: grid; gap: var(--sp-6); font-weight: 500; }
 .send__batch { display: flex; width: 100%; }
 .send__batch button { flex: 1 1 auto; }

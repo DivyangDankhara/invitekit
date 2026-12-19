@@ -135,25 +135,40 @@ def test_if_empty_rules(ws):
     eng = ws.engine("""
         data: {file: guests.csv}
         fields:
-          - {id: err, text: "City {City}", box: [10, 40, 200, 20]}
+          - {id: plain, text: "City {City}", box: [10, 20, 200, 20]}
+          - {id: err, text: "City {City}", if_empty: error, box: [10, 40, 200, 20]}
           - {id: skip, text: "City {City}", if_empty: skip, box: [10, 80, 200, 20]}
           - {id: keep, text: "Kept {City}.", if_empty: keep, box: [10, 120, 200, 20]}
     """)
     n, row = eng.rows()[1]  # Bharat: City is blank
     plan = eng.layout(row, n)
     assert [(p.field, p.level) for p in plan.problems] == [("err", "error")]
-    assert [p.field_id for p in plan.placements] == ["keep"]
+    assert [p.field_id for p in plan.placements] == ["keep"]  # "plain" is left off, like "skip"
     doc, _ = eng.render(row, n, force=True)
-    assert "Kept ." in doc[0].get_text()
+    assert "Kept ." in doc[0].get_text() and "City" not in doc[0].get_text()
 
 
-def test_defaults_can_relax_if_empty(ws):
+def test_a_blank_value_leaves_the_box_off_by_default(ws):
+    """Nothing is printed for a guest whose value is blank, and the card is made without a problem."""
     eng = ws.engine("""
         data: {file: guests.csv}
-        defaults: {if_empty: skip}
+        fields:
+          - {text: "{Name}", box: [10, 20, 200, 20]}
+          - {text: "from {City}", box: [10, 40, 200, 20]}
+    """)
+    assert eng.check().ok and eng.check().problems == []
+    n, row = eng.rows()[1]  # Bharat: City is blank
+    doc, _ = eng.render(row, n)
+    assert "Bharat" in doc[0].get_text() and "from" not in doc[0].get_text()
+
+
+def test_defaults_can_make_a_blank_value_a_problem(ws):
+    eng = ws.engine("""
+        data: {file: guests.csv}
+        defaults: {if_empty: error}
         fields: [{text: "{City}", box: [10, 40, 200, 20]}]
     """)
-    assert eng.check().ok
+    assert not eng.check().ok
 
 
 def test_show_if_and_where(ws):

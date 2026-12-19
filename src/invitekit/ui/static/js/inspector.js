@@ -10,7 +10,7 @@ import { goStep } from "./router.js";
 import { openRsvp } from "./rsvp.js";
 import { parseRule, ruleBuilder, ruleToCondition } from "./rules.js";
 import { saveDialog } from "./templates.js";
-import { fillTemplate, fmt, h, icon, round, sentence, TYPE_NAMES, UNIT_TO_PT } from "./util.js";
+import { fillTemplate, fmt, h, icon, round, sentence, TYPE_NAMES, UNIT_TO_PT, whatsappHtml } from "./util.js";
 
 let root;
 let pickUpload; // (kind) => Promise<relative path | null>
@@ -18,7 +18,7 @@ let samples = []; // functions that refresh "for this guest" previews
 let pageSamples = []; // the same, for settings shown on a page (Review & make, Send)
 let positionInputs = null;
 
-const BUILTIN = { size: 12, color: "#000000", align: "left", valign: "top", rotate: 0, wrap: false, if_too_long: "error", if_empty: "error" };
+const BUILTIN = { size: 12, color: "#000000", align: "left", valign: "top", rotate: 0, wrap: false, if_too_long: "error", if_empty: "skip" };
 const TYPE_ICON = { text: "text", image: "image", qr: "qr", rect: "rect" };
 const loadedFonts = new Map();
 
@@ -136,6 +136,41 @@ function chips(onInsert) {
     }, )).map((b, i) => { b.querySelector("span").textContent = cols[i]; return b; })));
 }
 
+/** WhatsApp's own text styles: wrap the chosen words in its marks (each line on its own, and the
+ *  marks right against the words, as WhatsApp needs them). With nothing chosen, the marks go in
+ *  with the cursor between them. */
+function wrapWith(el, mark, onValue) {
+  const start = el.selectionStart ?? el.value.length;
+  const end = el.selectionEnd ?? start;
+  const picked = el.value.slice(start, end);
+  const wrapped = picked
+    ? picked.split("\n").map((line) => {
+      const m = line.match(/^(\s*)(.*?)(\s*)$/);
+      return m[2] ? `${m[1]}${mark}${m[2]}${mark}${m[3]}` : line;
+    }).join("\n")
+    : mark + mark;
+  el.value = el.value.slice(0, start) + wrapped + el.value.slice(end);
+  el.focus();
+  if (picked) el.setSelectionRange(start, start + wrapped.length);
+  else el.setSelectionRange(start + mark.length, start + mark.length);
+  el.dispatchEvent(new Event("tokredraw")); // repaint the tags
+  snapshot();
+  onValue(el.value);
+}
+
+function styleBar(el, onValue) {
+  const STYLES = [
+    ["*", "B", "Bold", "wa-b"], ["_", "I", "Italic", "wa-i"], ["~", "S", "Strikethrough", "wa-s"], ["```", "</>", "Monospace", "wa-m"],
+  ];
+  return h("div", { class: "wabar", role: "toolbar", "aria-label": "Text style in WhatsApp" },
+    ...STYLES.map(([mark, face, name, cls]) => h("button", {
+      type: "button", class: `wabar__btn ${cls}`, text: face, title: `${name}: WhatsApp shows ${mark}words${mark} in ${name.toLowerCase()}`,
+      "aria-label": name, onmousedown: (e) => e.preventDefault(), // keep the chosen words chosen
+      onclick: () => wrapWith(el, mark, onValue),
+    })),
+    h("span", { class: "wabar__hint", text: "Choose words, then a style" }));
+}
+
 function insertAt(el, token, onValue) {
   const start = el.selectionStart ?? el.value.length;
   const end = el.selectionEnd ?? el.value.length;
@@ -147,12 +182,13 @@ function insertAt(el, token, onValue) {
   onValue(el.value);
 }
 
-function sample(getText, into = samples) {
-  const box = h("div", { class: "sample", "aria-live": "polite" });
+function sample(getText, into = samples, { whatsapp = false } = {}) {
+  const box = h("div", { class: `sample${whatsapp ? " sample--message" : ""}`, "aria-live": "polite" });
   const refresh = () => {
     const who = S.st.rows.length ? `For ${guestLabel(currentRow())}` : "With no guest list";
     const r = fillTemplate(getText(), currentValues());
-    box.replaceChildren(h("span", { class: "muted", text: `${who}: ` }), h("b", { text: r.text || "(nothing)" }));
+    box.replaceChildren(h("span", { class: "muted", text: `${who}: ` }),
+      whatsapp && r.text ? h("span", { class: "wa-text", html: whatsappHtml(r.text) }) : h("b", { text: r.text || "(nothing)" }));
     if (r.missing.length) box.append(h("div", { class: "muted", text: `Not in the guest list: ${r.missing.join(", ")}` }));
   };
   into.push(refresh);
@@ -430,8 +466,8 @@ function whichGuests(f) {
 
 function ifMissing(f) {
   const cards = optionCards(`empty-${f.id}`, [
+    { value: "skip", title: "Leave this box off that guest's card", desc: "Nothing is printed for it; the rest of the card is made as usual. This is the default." },
     { value: "error", title: "Show it as a problem", desc: "That guest's card waits until the value is filled in." },
-    { value: "skip", title: "Leave this box off that guest's card", desc: "The rest of the card is made as usual." },
     { value: "keep", title: "Print the rest anyway", desc: "The box is printed without the missing part." },
   ], f.if_empty || resolved(null, "if_empty"), (v) => update({ if_empty: v }), "When a guest's value is blank");
   return fold("blank", "When a guest's value is blank", null, cards);
@@ -623,9 +659,11 @@ function whatsappSection(p, into = samples) {
     h("div", { class: "grid2" }, labeled("Phone numbers are in", column), labeled("Country code", code)),
     note("Numbers without a country code get this one (91 is India). Write +44… for other countries."),
     labeled("Send the card as", sendAs),
-    labeled("Message with the card", tokenField(message, { columns: () => S.st.columns })),
+    labeled("Message with the card", h("div", { class: "wamsg" },
+      styleBar(message, (v) => setW({ message: v }, { history: false })),
+      tokenField(message, { columns: () => S.st.columns }))),
     chips((tok) => insertAt(message, tok, (v) => setW({ message: v }, { history: false }))),
-    sample(() => S.project.whatsapp?.message || "", into),
+    sample(() => S.project.whatsapp?.message || "", into, { whatsapp: true }),
     h("div", { class: "row" }, h("button", {
       type: "button", class: "btn", text: "Add an RSVP link…", title: "A Google Form link with each guest's name filled in",
       onclick: () => openRsvp((link) => {
