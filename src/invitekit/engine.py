@@ -334,6 +334,8 @@ class Engine:
                 f"font '{st.font}' has no characters for: {' '.join(missing)} — a built-in font will draw them",
                 **where))
         body = filled.text if is_html else html.escape(filled.text).replace("\n", "<br>")
+        if st.bold and not is_html:
+            body = self.fonts.bold_scripts(body, st.font)  # e.g. Gujarati in bold with the built-in fonts
         markup = self._html(body, st)
         for p in self._pages[f.id] or []:
             fit = self._fit_text(self.box_rect(f.box), markup, st)

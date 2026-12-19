@@ -63,6 +63,15 @@ def font_faces(path: Path) -> dict[str, Path]:
     return found
 
 
+# The built-in fonts have only regular letters for most scripts. For these, InviteKit brings a bold
+# font of the same design, used for that script's letters in a bold box (in its own folder, so it is
+# not offered as a font to choose): (script, its letters, the bold file).
+SCRIPT_BOLD_DIR = BUNDLED_FONTS_DIR / "script-bold"
+SCRIPT_BOLD = [
+    ("gujarati", "\u0A80-\u0AFF", "NotoSerifGujarati-Bold.ttf"),
+]
+
+
 class FontSet:
     """The project's fonts, ready for the HTML text engine.
 
@@ -97,6 +106,18 @@ class FontSet:
                 weight = "bold" if face in ("bold", "bold_italic") else "normal"
                 style = "italic" if face in ("italic", "bold_italic") else "normal"
                 css.append(f"@font-face {{font-family:{family}; font-weight:{weight}; font-style:{style}; src:url({face_entry});}}")
+        # bold letters for scripts the built-in fonts have only in regular (see SCRIPT_BOLD)
+        self._script_bold: list[tuple[re.Pattern, str, int]] = []
+        for k, (script, letters, file) in enumerate(SCRIPT_BOLD, start=1):
+            path = SCRIPT_BOLD_DIR / file
+            if not path.is_file():
+                continue
+            family, entry = f"ikbold{k}", f"ikbold{k}{path.suffix.lower()}"
+            self.archive.add((path.read_bytes(), entry))
+            css.append(f"@font-face {{font-family:{family}; font-weight:bold; src:url({entry});}}")
+            # a run of the script's letters, with the joiners and dandas written inside its words
+            run = re.compile(f"[{letters}\u200c\u200d\u0964\u0965]+")
+            self._script_bold.append((run, family, ord(letters[0]) + 5))  # its 5th letter, to test a font with
         self.css = "\n".join(css)
 
     def has_face(self, name: str | None, bold: bool, italic: bool) -> bool:
@@ -105,6 +126,16 @@ class FontSet:
             return True
         face = "bold_italic" if bold and italic else "bold" if bold else "italic"
         return face in self.faces.get(name, {})
+
+    def bold_scripts(self, markup: str, font: str | None) -> str:
+        """In a bold box, put the letters of the scripts in SCRIPT_BOLD in their bold font, unless the
+        box's own font has those letters (then its own bold is used, or the check says it has none).
+        ``markup`` is the box's text, already escaped for HTML."""
+        for run, family, sample in self._script_bold:
+            if font is not None and self._glyphs[font].has_glyph(sample):
+                continue
+            markup = run.sub(lambda m: f'<span style="font-family:{family}">{m.group(0)}</span>', markup)
+        return markup
 
     def family(self, name: str | None) -> str | None:
         return self._family[name] if name is not None else None
