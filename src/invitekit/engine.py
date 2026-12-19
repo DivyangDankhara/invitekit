@@ -48,6 +48,10 @@ BUILTIN_STYLE = TextStyle(
     rotate=0,
     wrap=False,
     if_too_long="error",
+    bold=False,
+    italic=False,
+    underline=False,
+    strikethrough=False,
     if_empty="skip",  # a blank value leaves that box off the guest's card; nothing is printed for it
 )
 DEFAULT_MIN_SCALE = 0.5  # 'shrink' without min_size may go down to half the size
@@ -244,6 +248,16 @@ class Engine:
                 refs += f.show_if.columns()
             check_columns(refs, field=f.id)
 
+            if isinstance(f, TextField):
+                st = self._styles[f.id]
+                if not self.fonts.has_face(st.font, bool(st.bold), bool(st.italic)):
+                    want = " and ".join(w for w, on in (("bold", st.bold), ("italic", st.italic)) if on)
+                    probs.append(warning(
+                        f"font '{st.font}' has no {want} letters, so this box is printed in its regular ones; "
+                        f"put its {want} font file next to it (for example "
+                        f"{self.fonts.paths[st.font].stem.split('-')[0]}-{'Bold' if st.bold else 'Italic'}"
+                        f"{self.fonts.paths[st.font].suffix}), or choose another font", field=f.id))
+
             if isinstance(f, ImageField) and not placeholders.names(f.source):
                 img = self._image(self.project.resolve(f.source))
                 if isinstance(img, str):
@@ -338,6 +352,12 @@ class Engine:
         if family:
             css.append(f"font-family:{family}")
         css += [f"font-size:{st.size:g}pt", f"color:{st.color}", f"text-align:{st.align}"]
+        if st.bold:
+            css.append("font-weight:bold")
+        if st.italic:
+            css.append("font-style:italic")
+        if st.underline or st.strikethrough:  # the text engine draws one line at a time: underline wins
+            css.append(f"text-decoration:{'underline' if st.underline else 'line-through'}")
         if st.line_height:
             css.append(f"line-height:{st.line_height:g}")
         if not st.wrap:

@@ -33,8 +33,11 @@ Everything InviteKit can do today (version 0.2.0, November 2026). How to use eac
 - **Text from the guest list.** `{Name}`, `{City}` or any column, in any language, with spaces in
   column names; several columns in one field; built-ins `{_n}` (1, 2, 3…), `{_row}` and `{_total}`.
 - **Fonts.** Built-in fonts for every script, five bundled fonts for Gujarati and Latin letters (Noto
-  Sans Gujarati, Hind Vadodara Regular, Medium and SemiBold, Baloo Bhai 2), and your own `.ttf`/`.otf`
-  fonts. InviteKit warns when a chosen font is missing a letter used in your list.
+  Sans Gujarati, Hind Vadodara Regular, Medium and SemiBold, Baloo Bhai 2, each with a bold file), and
+  your own `.ttf`/`.otf` fonts. InviteKit warns when a chosen font is missing a letter used in your list.
+- **Bold, italic, underline, strikethrough** per text box, with B / I / U / S buttons. Bold and italic
+  use the font's own bold and italic files, found next to it by name (the bundled fonts have bold,
+  the built-in fonts have bold and italic for Latin letters); a check says when a font has none.
 - **Text styling.** Font, size, colour (codes, `rgb()` or names like maroon or gold), alignment left,
   centre, right or justified, top, middle or bottom in the box, line spacing, opacity, rotation
   (0/90/180/270), wrapping onto more lines, and HTML-style markup for mixed colours in one line.

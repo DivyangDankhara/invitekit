@@ -574,6 +574,8 @@ input[type="range"] { accent-color: var(--action); width: 100%; min-height: var(
 .wabar__btn.wa-b { font-weight: 700; }
 .wabar__btn.wa-i { font-style: italic; }
 .wabar__btn.wa-s { text-decoration: line-through; }
+.wabar__btn.st-u { text-decoration: underline; }
+.wabar__btn[aria-pressed="true"] { background: var(--action-tint); border-color: var(--action); color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
 .wabar__btn.wa-m, .wa-text code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
 .wabar__hint { font-size: var(--t-xs); color: var(--ink-2); }
 .wa-text { white-space: pre-wrap; }
